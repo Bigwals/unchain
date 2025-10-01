@@ -1,5 +1,5 @@
 export const tokenEmailTemplate = (firstName: string, token: string) => {
-  const verifyUrl = `https://localhost:8000/verify-email?token=${encodeURIComponent(token)}`;
+  const verifyUrl = `https://https://6726a2cb-0b01-4783-af7f-2ea5dcc6e95d.e1-us-east-azure.choreoapps.dev/api/v1/verify-email?token=${encodeURIComponent(token)}`;
 
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; background-color: #f9f9f9; text-align: center;">
