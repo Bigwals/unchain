@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
-import { viewCard } from "../src/controllers/cardController";
+import shareRoutes from "./routes/shareRoutes"; // contains your public route
 
 import routes from "./routes"
 
@@ -17,8 +17,8 @@ app.use("/uploads", express.static("uploads"));
 app.get("/", (req, res) => {
     res.send("Welcome to Unchain3D Backend");
 });
-app.get("/card/view-card", viewCard)
-
+// ✅ Only this one route is public
+app.use("/", shareRoutes);
 app.use("/api/v1", routes)
 
 export default app;
