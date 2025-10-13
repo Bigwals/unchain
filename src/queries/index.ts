@@ -50,9 +50,12 @@ import { ObjectId } from "mongoose";
 
 export const userCards = async (userId: ObjectId) => {
     const cards = await CardInfo.find({ userId })
-        .populate("socialMediaLinks")
+        .populate("socialMedia")
         .populate("testimonials")
         .populate("gallery")
+        .populate("accordion")
+        .populate("jobs")
+        .populate("aboutSections")
         .populate("uploadMedia");
 
     return cards;

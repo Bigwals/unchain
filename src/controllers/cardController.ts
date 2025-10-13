@@ -729,7 +729,23 @@ export const getSingleCard = async (req: Request, res: Response) => {
     }
 }
 
-export const viewCard = async (req: Request, res: Response) => { }
+export const viewCard = async (req: Request, res: Response) => {
+    try {
+        const cardId = req.query.id;
+        const card = await getCardDetailsById(cardId as string);
+
+        if (!card) {
+            return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+        }
+
+        return res.status(StatusCode.OK).json({
+            message: Messages.USER_CARD_FETCHED,
+            card
+        });
+    } catch (error: any) {
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+    }
+}
 
 export const deleteCard = async (req: Request, res: Response) => {
     try {
