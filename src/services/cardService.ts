@@ -44,6 +44,9 @@ export const socialMediaDetails = async (
             const socialMediaFile = files.find(
                 (file) => file.fieldname === `socialMedia[${index}][icon]`
             );
+
+            const iconFile = socialMediaFile ? socialMediaFile.filename : sm.icon || null;
+
             if (sm.id) {
                 // Update existing record
                 return await SocialMedia.findByIdAndUpdate(
@@ -52,9 +55,8 @@ export const socialMediaDetails = async (
                         $set: {
                             cardId,
                             title: sm.title,
-                            url: sm.url,
-                            // icon: socialMediaFile ? socialMediaFile.fieldname : socialMediaFile?.icon ?? null
-                            icon: socialMediaFile ? socialMediaFile.fieldname : null
+                            mediaUrl: sm.mediaUrl,
+                            icon: iconFile
                         },
                     },
                     { new: true }
@@ -64,12 +66,13 @@ export const socialMediaDetails = async (
                 return await SocialMedia.create({
                     cardId,
                     title: sm.title,
-                    url: sm.url,
-                    icon: socialMediaFile ? socialMediaFile.fieldname : null
+                    mediaUrl: sm.mediaUrl,
+                    icon: iconFile
                 });
             }
         })
     );
+
     return results;
 };
 
@@ -78,40 +81,45 @@ export const testimonialDetails = async (
     testimonials: ITestimonials[],
     files: Express.Multer.File[]
 ) => {
-    const testimonialsDetail = await Promise.all(
-        testimonials.map(async (testimonial, index) => {
-            const testimonialFile = files.find(
-                (file) => file.fieldname === `testimonials[${index}][imageUrl]`
-            );
+    const results = await Promise.all(
+        testimonials.map(async (testimonial, testimonialIndex) => {
+            // Process image files for nested items
+            const itemsWithImages = testimonial.items?.map((item, itemIndex) => {
+                const itemFile = files.find(
+                    (file) =>
+                        file.fieldname === `testimonials[${testimonialIndex}][items][${itemIndex}][logoUrl]`
+                );
+                return {
+                    ...item,
+                    logoUrl: itemFile ? itemFile.filename : item.logoUrl || null,
+                };
+            }) || [];
 
             if (testimonial.id) {
-                // Update existing testimonial
+                // Update existing testimonial document
                 return await Testimonial.findByIdAndUpdate(
                     testimonial.id,
                     {
                         $set: {
                             cardId,
-                            name: testimonial.name,
-                            company: testimonial.company,
-                            description: testimonial.description,
-                            imageUrl: testimonialFile ? testimonialFile.filename : testimonial?.imageUrl ?? null,
+                            heading: testimonial.heading || "",
+                            items: itemsWithImages,
                         },
                     },
                     { new: true }
                 );
             } else {
-                // Create new testimonial
+                // Create new testimonial document
                 return await Testimonial.create({
                     cardId,
-                    name: testimonial.name,
-                    company: testimonial.company,
-                    description: testimonial.description,
-                    imageUrl: testimonialFile ? testimonialFile.filename : null,
+                    heading: testimonial.heading || "",
+                    items: itemsWithImages,
                 });
             }
         })
     );
-    return testimonialsDetail;
+
+    return results;
 };
 
 export const galleryFiles = async (cardId: ObjectId, files: Express.Multer.File[]) => {
@@ -173,8 +181,11 @@ export const findCardById = async (id: ObjectId) => {
 // Get Single Card
 export const getCardDetailsById = async (id: string) => {
     return await CardInfo.findById(id)
-        .populate("socialMediaLinks")
+        .populate("socialMedia")
         .populate("testimonials")
         .populate("gallery")
-        .populate("uploadMedia");;
+        .populate("accordion")
+        .populate("jobs")
+        .populate("aboutSections")
+        .populate("uploadMedia");
 }

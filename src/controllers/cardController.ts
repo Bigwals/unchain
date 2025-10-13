@@ -1,4 +1,6 @@
 import { Request, Response } from "express"
+import fs from "fs";
+import path from "path";
 import { StatusCode } from "../constants/statusCodes";
 import { Messages } from "../constants/responseMessages";
 import { userCards } from "../queries";
@@ -11,224 +13,680 @@ import { UploadMedia } from "../models/uploadMediaModel";
 import { SocialMedia } from "../models/socialMediaModel";
 import { Testimonial } from "../models/testimonialModel";
 import { Gallery } from "../models/galleryModel";
+import { CardInfo } from "../models/cardInfoModel";
+import { AboutSection } from "../models/aboutSectionModel";
+import { Accordion } from "../models/accordianMode";
+import { Job } from "../models/jobModel";
+import { Review } from "../models/reviewModel";
+import { MediaIcon } from "../models/mediaIconModel";
 
 export const createCard = async (req: Request, res: Response) => {
     try {
-        const userId = (req as any).user.id;
-        // const files = (req as any).; // file names from middleware
-        const files = (req as any).files; // file names from middleware
+        const userId = (req as any).user?.id;
+        const files = (req as any).files || [];
 
-        const {
-            cardName, personalProfile, email, phoneNumber, colors,
-            companyName, aboutCompany, aboutMe, metaTitle, metaDescription,
-            keywords, setAnAppointment, payment_shopping_link, socialMedia, testimonials
-        } = req.body;
-
-        const aboutCompanyMediaUrl = files.find((file: any) => file.fieldname === "companyMedia");
-        const aboutMeMediaUrl = files.find((file: any) => file.fieldname === "aboutMedia");
-        const headShotImageUrl = files.find((file: any) => file.fieldname === "headShotImage");
-        const businessLogoUrl = files.find((file: any) => file.fieldname === "businessLogo");
-        const backgroundImageUrl = files.find((file: any) => file.fieldname === "backgroundImage");
-
-        const profileInfo = {
-            cardName,
-            personalProfile,
-            email,
-            phoneNumber
+        /* ---------------------- Helper: Safe JSON Parse ---------------------- */
+        const parseField = (field: any) => {
+            try {
+                return typeof field === "string" ? JSON.parse(field) : field;
+            } catch {
+                return field;
+            }
         };
-        // return res.status(StatusCode.OK).json({ data: cardInfo });
 
-        const aboutCompanyInfo = {
-            name: companyName,
-            description: aboutCompany,
-            mediaUrl: aboutCompanyMediaUrl ? aboutCompanyMediaUrl.filename : null,
-        };
-        // return res.status(StatusCode.OK).json({ data: cardInfo });
+        /* ---------------------- Parse All JSON Fields ---------------------- */
+        const yourInformation = parseField(req.body.yourInformation);
+        const clientServices = parseField(req.body.clientServices);
+        const styleAndColor = parseField(req.body.styleAndColor);
+        const aboutCompany = parseField(req.body.aboutCompany);
+        const aboutMe = parseField(req.body.aboutMe);
+        const accordion = parseField(req.body.accordion);
+        const jobs = parseField(req.body.jobs);
+        const testimonials = parseField(req.body.testimonials);
+        const review = parseField(req.body.review);
+        const gallery = parseField(req.body.gallery);
+        let seo = JSON.parse(req.body.seo);
+        const mediaIcon = parseField(req.body.mediaIcon);
+        const socialMedia = parseField(req.body.socialMedia);
+        const media = parseField(req.body.media);
 
-        const aboutMeInfo = {
-            description: aboutMe,
-            mediaUrl: aboutMeMediaUrl ? aboutMeMediaUrl.filename : null,
-        };
-        // return res.status(StatusCode.OK).json({ data: cardInfo });
+        if (typeof seo === "string") {
+            try {
+                seo = JSON.parse(seo);
+            } catch (err) {
+                return res.status(400).json({ message: "Invalid JSON format in seo field" });
+            }
+        } 5
 
-        const clientServices = {
-            setAnAppointment,
-            payment_shopping_link
-        };
-        // return res.status(StatusCode.OK).json({ data: cardInfo });
+        // return res.json({ files: files })
 
-        const seo = {
-            metaTitle,
-            metaDescription,
-            keywords
+        /* ---------------------- Attach Uploaded File URLs ---------------------- */
+        const getFileUrl = (filename: string) => `${filename}`;
+
+        for (const file of files as Express.Multer.File[]) {
+            const { fieldname, filename } = file;
+            const fileUrl = getFileUrl(filename);
+
+            // 🔹 Media (headshot, logo, background)
+            if (fieldname === "media[headShotImageUrl][mediaUrl]") {
+                media.headShotImageUrl = {
+                    mediaType: media?.headShotImageUrl?.mediaType || "image",
+                    mediaUrl: fileUrl,
+                };
+            } else if (fieldname === "media[businessLogoUrl]") {
+                media.businessLogoUrl = fileUrl;
+            } else if (fieldname === "media[backgroundImageUrl]") {
+                media.backgroundImageUrl = fileUrl;
+            }
+
+            // 🔹 AboutCompany media
+            if (fieldname.includes("aboutCompany")) {
+                const match = fieldname.match(/aboutCompany\[items]\[(\d+)]\[mediaUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (aboutCompany?.items?.[index]) {
+                        aboutCompany.items[index].mediaUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 AboutMe media
+            if (fieldname.includes("aboutMe")) {
+                const match = fieldname.match(/aboutMe\[items]\[(\d+)]\[mediaUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (aboutMe?.items?.[index]) {
+                        aboutMe.items[index].mediaUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 Gallery media
+            if (fieldname.includes("gallery")) {
+                const match = fieldname.match(/gallery\[items]\[(\d+)]\[mediaUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (gallery?.items?.[index]) {
+                        gallery.items[index].mediaUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 Testimonials logo
+            if (fieldname.includes("testimonials")) {
+                const match = fieldname.match(/testimonials\[items]\[(\d+)]\[logoUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (testimonials?.items?.[index]) {
+                        testimonials.items[index].logoUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 Social Media icon
+            if (fieldname.includes("socialMedia")) {
+                const match = fieldname.match(/socialMedia\[(\d+)]\[icon]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (socialMedia?.[index]) {
+                        socialMedia[index].icon = fileUrl;
+                    }
+                }
+            }
         }
-        // return res.status(StatusCode.OK).json({ data: cardInfo });
 
-        // Save Card Info
-        const cardInfo = await createCardInfo(
+        /* ---------------------- CREATE MAIN CARD ---------------------- */
+        const cardInfo = await CardInfo.create({
             userId,
-            profileInfo,
-            aboutCompanyInfo,
-            aboutMeInfo,
-            colors,
-            clientServices,
-            seo
-        );
+            yourInformation: {
+                name: yourInformation?.name,
+                email: yourInformation?.email,
+                buttons:
+                    yourInformation?.buttons?.map((btn: any) => ({
+                        name: btn.name,
+                        link: btn.link || null,
+                        type: btn.type,
+                    })) || [],
+            },
+            clientServices: clientServices || {},
+            styleAndColor: styleAndColor || {},
+            seo: seo || {},
+        });
 
-        // return res.status(StatusCode.OK).json({ data: cardInfo });
+        /* ---------------------- UPLOAD MEDIA ---------------------- */
+        await UploadMedia.create({
+            cardId: cardInfo._id,
+            headShotImageUrl: {
+                mediaType: media?.headShotImageUrl?.mediaType || null,
+                mediaUrl: media?.headShotImageUrl?.mediaUrl || null,
+            },
+            businessLogoUrl: media?.businessLogoUrl || null,
+            backgroundImageUrl: media?.backgroundImageUrl || null,
+        });
 
-        // Save Images
-        const uploadedMedia = await uploadMedia(
-            cardInfo.id,
-            headShotImageUrl ? headShotImageUrl.filename : null,
-            businessLogoUrl ? businessLogoUrl.filename : null,
-            backgroundImageUrl ? backgroundImageUrl.filename : null,
-
-        );
-
-        if (!uploadedMedia) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading media" })
+        /* ---------------------- ABOUT COMPANY ---------------------- */
+        if (aboutCompany) {
+            await AboutSection.create({
+                cardId: cardInfo._id,
+                sectionType: "aboutCompany",
+                heading: aboutCompany.heading,
+                items: aboutCompany.items?.map((item: any) => ({
+                    name: item.name,
+                    description: item.description,
+                    mediaType: item.mediaType,
+                    mediaUrl: item.mediaUrl,
+                })),
+            });
         }
 
-        // Save Social Media
-        const socialMediaLinks = await socialMediaDetails(cardInfo.id, socialMedia, files);
-
-        if (!socialMediaLinks) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading social media" })
-            // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR })
+        /* ---------------------- ABOUT ME ---------------------- */
+        if (aboutMe) {
+            await AboutSection.create({
+                cardId: cardInfo._id,
+                sectionType: "aboutMe",
+                heading: aboutMe.heading,
+                items: aboutMe.items?.map((item: any) => ({
+                    name: item.name,
+                    description: item.description,
+                    mediaType: item.mediaType,
+                    mediaUrl: item.mediaUrl,
+                })),
+            });
         }
 
-        // Save testimonials
-        const testimonialDetail = await testimonialDetails(cardInfo.id, testimonials, files);
-
-        if (!testimonialDetail) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading testimonials" })
-            // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR })
+        /* ---------------------- ACCORDION ---------------------- */
+        if (accordion) {
+            await Accordion.create({
+                cardId: cardInfo._id,
+                heading: accordion.heading,
+                items: accordion.items?.map((item: any) => ({
+                    question: item.question,
+                    answer: item.answer,
+                })),
+            });
         }
 
-        // Save gallery
-        const gallery = await galleryFiles(cardInfo.id, files);
-
-        if (!gallery) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading gallery" })
-            // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR })
+        /* ---------------------- JOBS ---------------------- */
+        if (jobs) {
+            await Job.create({
+                cardId: cardInfo._id,
+                heading: jobs.heading,
+                items: jobs.items?.map((item: any) => ({
+                    title: item.title,
+                    shortDescription: item.shortDescription,
+                    longDescription: item.longDescription,
+                    selectMediaType: item.selectMediaType,
+                    mediaUrl: item.mediaUrl,
+                    fillingDeadline: item.fillingDeadline,
+                    salary: item.salary,
+                    qualification: item.qualification,
+                    contactRecruiterLink: item.contactRecruiterLink,
+                    applyNowLink: item.applyNowLink,
+                })),
+            });
         }
 
-        return res.status(StatusCode.CREATED).json({ message: "Success", cardInfo, uploadMedia: uploadedMedia, socialMediaLinks, testimonialDetail, gallery });
-        // return res.status(StatusCode.CREATED).json({ message: "Success", cardInfo: { cardInfo, uploadedMedia, socialMediaLinks, testimonialDetail } });
+        /* ---------------------- TESTIMONIALS ---------------------- */
+        if (testimonials) {
+            await Testimonial.create({
+                cardId: cardInfo._id,
+                heading: testimonials.heading || "",
+                items: testimonials.items?.map((item: any) => ({
+                    name: item.name,
+                    company: item.company,
+                    description: item.description,
+                    logoUrl: item.logoUrl || null,
+                    websiteLink: item.websiteLink,
+                    resumeLink: item.resumeLink,
+                    preparationLink: item.preparationLink,
+                    downloadLink: item.downloadLink,
+                    examLink: item.examLink,
+                })) || [],
+            });
+        }
 
+        /* ---------------------- REVIEWS ---------------------- */
+        if (Array.isArray(review) && review.length) {
+            await Promise.all(
+                review.map((r: any) =>
+                    Review.create({
+                        cardId: cardInfo._id,
+                        name: r.name,
+                        comment: r.comment,
+                        rating: r.rating,
+                    })
+                )
+            );
+        }
+
+        /* ---------------------- GALLERY ---------------------- */
+        if (gallery) {
+            await Gallery.create({
+                cardId: cardInfo._id,
+                sectionTitle: gallery.sectionTitle,
+                items: gallery.items?.map((g: any) => ({
+                    title: g.title,
+                    description: g.description,
+                    mediaUrl: g.mediaUrl,
+                })),
+            });
+        }
+
+        /* ---------------------- MEDIA ICONS ---------------------- */
+        if (Array.isArray(mediaIcon) && mediaIcon.length) {
+            await Promise.all(
+                mediaIcon.map((icon: any) =>
+                    MediaIcon.create({
+                        cardId: cardInfo._id,
+                        name: icon.name,
+                        link: icon.link,
+                        iconComponent: icon.iconComponent,
+                    })
+                )
+            );
+        }
+
+        /* ---------------------- SOCIAL MEDIA ---------------------- */
+        if (Array.isArray(socialMedia) && socialMedia.length) {
+            await Promise.all(
+                socialMedia.map((sm: any) =>
+                    SocialMedia.create({
+                        cardId: cardInfo._id,
+                        title: sm.title,
+                        mediaUrl: sm.mediaUrl,
+                        icon: sm.icon,
+                    })
+                )
+            );
+        }
+
+        /* ---------------------- RESPONSE ---------------------- */
+        return res.status(StatusCode.CREATED).json({
+            message: "Card created successfully",
+            cardId: cardInfo._id,
+        });
     } catch (error: any) {
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+        console.error("❌ Error in createCard:", error);
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+            message: Messages.INTERNAL_SERVER_ERROR,
+            error: error.message,
+        });
     }
-}
+};
 
 export const updateCard = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
-        // const files = (req as any).; // file names from middleware
-        const files = (req as any).files; // file names from middleware
-        // return res.json({userId});
+        const files = (req as any).files || [];
+
+        // ✅ Parse safely for JSON form-data fields
+        const parseField = (field: any) => {
+            try {
+                return typeof field === "string" ? JSON.parse(field) : field;
+            } catch {
+                return field;
+            }
+        };
+
         const {
-            cardId, cardName, personalProfile, email, phoneNumber, colors,
-            companyName, aboutCompany, aboutMe, metaTitle, metaDescription,
-            keywords, setAnAppointment, payment_shopping_link, socialMedia,
-            testimonials,
+            cardId
         } = req.body;
-        // return res.json({data: req.body});
-        const aboutCompanyMediaUrl = files.find((file: any) => file.fieldname === "companyMedia");
-        const aboutMeMediaUrl = files.find((file: any) => file.fieldname === "aboutMedia");
-        const headShotImageUrl = files.find((file: any) => file.fieldname === "headShotImage");
-        const businessLogoUrl = files.find((file: any) => file.fieldname === "businessLogo");
-        const backgroundImageUrl = files.find((file: any) => file.fieldname === "backgroundImage");
 
-        const profileInfo = {
-            cardName,
-            personalProfile,
-            email,
-            phoneNumber
-        };
-        // return res.status(StatusCode.OK).json({ data: profileInfo });
-
-        const aboutCompanyInfo = {
-            name: companyName,
-            description: aboutCompany,
-            mediaUrl: aboutCompanyMediaUrl ? aboutCompanyMediaUrl.filename : null,
-        };
-        // return res.status(StatusCode.OK).json({ data: aboutCompanyInfo });
-
-        const aboutMeInfo = {
-            description: aboutMe,
-            mediaUrl: aboutMeMediaUrl ? aboutMeMediaUrl.filename : null,
-        };
-        // return res.status(StatusCode.OK).json({ data: aboutMeInfo });
-
-        const clientServices = {
-            setAnAppointment,
-            payment_shopping_link
-        };
-        // return res.status(StatusCode.OK).json({ data: clientServices });
-
-        const seo = {
-            metaTitle,
-            metaDescription,
-            keywords
+        if (!cardId) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: "cardId is required" });
         }
-        // return res.status(StatusCode.OK).json({ data: seo });
 
-        // Update Images
-        const cardInfo = await findCardByIdAndUpdate(
+
+        // ✅ Parse all nested fields from form-data
+        const yourInformation = parseField(req.body.yourInformation);
+        const clientServices = parseField(req.body.clientServices);
+        const styleAndColor = parseField(req.body.styleAndColor);
+        const aboutCompany = parseField(req.body.aboutCompany);
+        const aboutMe = parseField(req.body.aboutMe);
+        const accordion = parseField(req.body.accordion);
+        const jobs = parseField(req.body.jobs);
+        const testimonials = parseField(req.body.testimonials);
+        const review = parseField(req.body.review);
+        const gallery = parseField(req.body.gallery);
+        let seo = JSON.parse(req.body.seo);
+        const mediaIcon = parseField(req.body.mediaIcon);
+        const socialMedia = parseField(req.body.socialMedia);
+        const media = parseField(req.body.media);
+
+        // if (typeof seo === "string") seo = JSON.parse(seo);
+
+        // ✅ If seo is a stringified JSON, parse it
+        if (typeof seo === "string") {
+            try {
+                seo = JSON.parse(seo);
+            } catch (err) {
+                return res.status(400).json({ message: "Invalid JSON format in seo field" });
+            }
+        }
+        // return res.json({ seo: seo });
+
+        const getFileUrl = (filename: string) => `${filename}`;
+
+        for (const file of files as Express.Multer.File[]) {
+            const { fieldname, filename } = file;
+            const fileUrl = getFileUrl(filename);
+
+            // 🔹 Media (headshot, logo, background)
+            if (fieldname === "media[headShotImageUrl][mediaUrl]") {
+                media.headShotImageUrl = {
+                    mediaType: media?.headShotImageUrl?.mediaType || "image",
+                    mediaUrl: fileUrl,
+                };
+            } else if (fieldname === "media[businessLogoUrl]") {
+                media.businessLogoUrl = fileUrl;
+            } else if (fieldname === "media[backgroundImageUrl]") {
+                media.backgroundImageUrl = fileUrl;
+            }
+
+            // 🔹 AboutCompany media
+            if (fieldname.includes("aboutCompany")) {
+                const match = fieldname.match(/aboutCompany\[items]\[(\d+)]\[mediaUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (aboutCompany?.items?.[index]) {
+                        aboutCompany.items[index].mediaUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 AboutMe media
+            if (fieldname.includes("aboutMe")) {
+                const match = fieldname.match(/aboutMe\[items]\[(\d+)]\[mediaUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (aboutMe?.items?.[index]) {
+                        aboutMe.items[index].mediaUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 Gallery media
+            if (fieldname.includes("gallery")) {
+                const match = fieldname.match(/gallery\[items]\[(\d+)]\[mediaUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (gallery?.items?.[index]) {
+                        gallery.items[index].mediaUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 Testimonials logo
+            if (fieldname.includes("testimonials")) {
+                const match = fieldname.match(/testimonials\[items]\[(\d+)]\[logoUrl]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (testimonials?.items?.[index]) {
+                        testimonials.items[index].logoUrl = fileUrl;
+                    }
+                }
+            }
+
+            // 🔹 Social Media icon
+            if (fieldname.includes("socialMedia")) {
+                const match = fieldname.match(/socialMedia\[(\d+)]\[icon]/);
+                if (match) {
+                    const index = parseInt(match[1]);
+                    if (socialMedia?.[index]) {
+                        socialMedia[index].icon = fileUrl;
+                    }
+                }
+            }
+        }
+
+        /* ----------------------------------------------------------
+           🧩 UPDATE MAIN CARD INFO
+        ---------------------------------------------------------- */
+        const existingCard = await CardInfo.findById(cardId);
+        if (!existingCard) {
+            return res.status(StatusCode.NOT_FOUND).json({ message: "Card not found" });
+        }
+
+        // Merge updated fields with existing
+        if (yourInformation) {
+            existingCard.yourInformation = {
+                ...existingCard.yourInformation,
+                ...yourInformation,
+                buttons: yourInformation?.buttons?.map((btn: any) => ({
+                    name: btn.name,
+                    link: btn.link || null,
+                    type: btn.type,
+                })) || existingCard.yourInformation?.buttons || [],
+            };
+        }
+
+        if (clientServices) existingCard.clientServices = { ...existingCard.clientServices, ...clientServices };
+        if (styleAndColor) existingCard.styleAndColor = { ...existingCard.styleAndColor, ...styleAndColor };
+        if (seo) existingCard.seo = { ...existingCard.seo, ...seo };
+
+        await existingCard.save();
+
+        // /* ----------------------------------------------------------
+        //    🖼️ UPDATE UPLOAD MEDIA
+        // ---------------------------------------------------------- */
+        const uploadMediaRecord = await UploadMedia.findOne({ cardId });
+        if (uploadMediaRecord) {
+            uploadMediaRecord.headShotImageUrl = media?.headShotImageUrl
+                ? {
+                    mediaType: media.headShotImageUrl.mediaType,
+                    mediaUrl: media.headShotImageUrl.mediaUrl
+                }
+                : uploadMediaRecord.headShotImageUrl;
+
+            uploadMediaRecord.businessLogoUrl = media?.businessLogoUrl || uploadMediaRecord.businessLogoUrl;
+            uploadMediaRecord.backgroundImageUrl = media?.backgroundImageUrl || uploadMediaRecord.backgroundImageUrl;
+
+            await uploadMediaRecord.save();
+        }
+
+        // /* ----------------------------------------------------------
+        //    🏢 UPDATE ABOUT COMPANY / ABOUT ME
+        // ---------------------------------------------------------- */
+        if (aboutCompany) {
+            await AboutSection.findOneAndUpdate(
+                { cardId, sectionType: "aboutCompany" },
+                {
+                    $set: {
+                        heading: aboutCompany.heading,
+                        items: aboutCompany.items?.map((item: any) => ({
+                            name: item.name,
+                            description: item.description,
+                            mediaType: item.mediaType,
+                            mediaUrl: item.mediaUrl,
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+        }
+
+        if (aboutMe) {
+            await AboutSection.findOneAndUpdate(
+                { cardId, sectionType: "aboutMe" },
+                {
+                    $set: {
+                        heading: aboutMe.heading,
+                        items: aboutMe.items?.map((item: any) => ({
+                            name: item.name,
+                            description: item.description,
+                            mediaType: item.mediaType,
+                            mediaUrl: item.mediaUrl,
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    📂 UPDATE ACCORDION
+        // ---------------------------------------------------------- */
+        if (accordion) {
+            await Accordion.findOneAndUpdate(
+                { cardId },
+                {
+                    $set: {
+                        heading: accordion.heading,
+                        items: accordion.items?.map((item: any) => ({
+                            question: item.question,
+                            answer: item.answer,
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    💼 UPDATE JOBS
+        // ---------------------------------------------------------- */
+        if (jobs) {
+            await Job.findOneAndUpdate(
+                { cardId },
+                {
+                    $set: {
+                        heading: jobs.heading,
+                        items: jobs.items?.map((item: any) => ({
+                            title: item.title,
+                            shortDescription: item.shortDescription,
+                            longDescription: item.longDescription,
+                            selectMediaType: item.selectMediaType,
+                            mediaUrl: item.mediaUrl,
+                            fillingDeadline: item.fillingDeadline,
+                            salary: item.salary,
+                            qualification: item.qualification,
+                            contactRecruiterLink: item.contactRecruiterLink,
+                            applyNowLink: item.applyNowLink,
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    💬 UPDATE TESTIMONIALS
+        // ---------------------------------------------------------- */
+        if (Array.isArray(testimonials) && testimonials.length) {
+            await Promise.all(
+                testimonials.map((t) =>
+                    Testimonial.findOneAndUpdate(
+                        { cardId },
+                        {
+                            $set: {
+                                heading: t.heading || "",
+                                items: t.items?.map((item: any) => ({
+                                    name: item.name,
+                                    company: item.company,
+                                    description: item.description,
+                                    logoUrl: item.logoUrl || null,
+                                    websiteLink: item.websiteLink,
+                                    resumeLink: item.resumeLink,
+                                    preparationLink: item.preparationLink,
+                                    downloadLink: item.downloadLink,
+                                    examLink: item.examLink,
+                                })) || [],
+                            },
+                        },
+                        { upsert: true, new: true }
+                    )
+                )
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    ⭐ UPDATE REVIEWS
+        // ---------------------------------------------------------- */
+        if (Array.isArray(review) && review.length) {
+            await Promise.all(
+                review.map((r: any) =>
+                    Review.findOneAndUpdate(
+                        { cardId, name: r.name },
+                        { $set: { comment: r.comment, rating: r.rating } },
+                        { upsert: true, new: true }
+                    )
+                )
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    🖼️ UPDATE GALLERY
+        // ---------------------------------------------------------- */
+        if (gallery) {
+            await Gallery.findOneAndUpdate(
+                { cardId },
+                {
+                    $set: {
+                        sectionTitle: gallery.sectionTitle,
+                        items: gallery.items?.map((g: any) => ({
+                            title: g.title,
+                            description: g.description,
+                            mediaUrl: g.mediaUrl,
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    🔗 UPDATE MEDIA ICONS & SOCIAL MEDIA
+        // ---------------------------------------------------------- */
+        if (Array.isArray(mediaIcon) && mediaIcon.length) {
+            await Promise.all(
+                mediaIcon.map((icon: any) =>
+                    MediaIcon.findOneAndUpdate(
+                        { cardId, name: icon.name },
+                        {
+                            $set: {
+                                link: icon.link,
+                                iconComponent: icon.iconComponent,
+                            },
+                        },
+                        { upsert: true, new: true }
+                    )
+                )
+            );
+        }
+
+        if (Array.isArray(socialMedia) && socialMedia.length) {
+            await Promise.all(
+                socialMedia.map((sm: any) =>
+                    SocialMedia.findOneAndUpdate(
+                        { cardId },
+                        {
+                            $set: {
+                                title: sm.title,
+                                mediaUrl: sm.mediaUrl,
+                                icon: sm.icon,
+                            },
+                        },
+                        { upsert: true, new: true }
+                    )
+                )
+            );
+        }
+
+        // /* ----------------------------------------------------------
+        //    ✅ SUCCESS
+        // ---------------------------------------------------------- */
+        return res.status(StatusCode.OK).json({
+            message: "Card updated successfully",
             cardId,
-            profileInfo,
-            aboutCompanyInfo,
-            aboutMeInfo,
-            colors,
-            clientServices,
-            seo
-        );
-
-        // Update Images
-        const uploadedMedia = await uploadMedia(
-            cardInfo?.id,
-            headShotImageUrl ? headShotImageUrl.filename : null,
-            businessLogoUrl ? businessLogoUrl.filename : null,
-            backgroundImageUrl ? backgroundImageUrl.filename : null,
-        );
-
-        if (!uploadedMedia) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading media" })
-        }
-
-        // Update Social Media
-        const socialMediaLinks = await socialMediaDetails(cardInfo?.id, socialMedia, files);
-
-        if (!socialMediaLinks) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading social media" })
-            // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR })
-        }
-
-        // Update testimonials
-        const testimonialDetail = await testimonialDetails(cardInfo?.id, testimonials, files);
-
-        if (!testimonialDetail) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading testimonials" })
-            // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR })
-        }
-
-        // Update gallery
-        const gallery = await galleryFiles(cardInfo?.id, files);
-
-        if (!gallery) {
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Error while uploading gallery" })
-            // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR })
-        }
-        // return res.json({message: "Something is write."})
-        return res.status(StatusCode.CREATED).json({ message: "Success", cardInfo, socialMediaLinks, upload: uploadedMedia, testimonialDetail, gallery });
-        // return res.status(StatusCode.CREATED).json({ message: "Success", cardInfo: { cardInfo, uploadedMedia, socialMediaLinks, testimonialDetail } });
-
+        });
     } catch (error: any) {
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+        console.error("❌ Error in updateCard:", error);
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+            message: Messages.INTERNAL_SERVER_ERROR,
+            error: error.message,
+        });
     }
-}
+};
 
 export const getAllCards = async (req: Request, res: Response) => {
     try {
@@ -270,6 +728,68 @@ export const getSingleCard = async (req: Request, res: Response) => {
         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
 }
+
+export const viewCard = async (req: Request, res: Response) => { }
+
+export const deleteCard = async (req: Request, res: Response) => {
+    try {
+        const { cardId } = req.params;
+
+        if (!cardId) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: "Card ID is required"
+            });
+        }
+
+        // Check if the card exists
+        const card = await CardInfo.findById(cardId);
+        if (!card) {
+            return res.status(StatusCode.NOT_FOUND).json({
+                message: "Card not found"
+            });
+        }
+
+        // ✅ Delete related data
+        await Promise.all([
+            SocialMedia.deleteMany({ cardId }),
+            Testimonial.deleteMany({ cardId }),
+            Gallery.deleteMany({ cardId }),
+            UploadMedia.deleteMany({ cardId }),
+            AboutSection.deleteMany({ cardId }),
+            AboutSection.deleteMany({ cardId }),
+            Job.deleteMany({ cardId }),
+            Accordion.deleteMany({ cardId }),
+            MediaIcon.deleteMany({ cardId }),
+            Review.deleteMany({ cardId }),
+        ]);
+
+        // ✅ Optionally delete uploaded files (if stored locally)
+        const uploadsDir = path.join(__dirname, "../../uploads");
+        const deleteFiles = async (dir: string) => {
+            if (fs.existsSync(dir)) {
+                fs.readdirSync(dir).forEach(file => {
+                    const filePath = path.join(dir, file);
+                    fs.unlinkSync(filePath);
+                });
+            }
+        };
+        await deleteFiles(uploadsDir);
+
+        // ✅ Finally delete the card itself
+        await CardInfo.findByIdAndDelete(cardId);
+
+        return res.status(StatusCode.OK).json({
+            message: "Card and all associated data deleted successfully."
+        });
+
+    } catch (error: any) {
+        console.error("Error deleting card:", error);
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+            message: Messages.INTERNAL_SERVER_ERROR,
+            error: error.message
+        });
+    }
+};
 
 export const deleteMedia = async (req: Request, res: Response) => {
     try {

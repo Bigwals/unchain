@@ -6,10 +6,20 @@ const testimonialSchema: Schema = new Schema<ITestimonials>({
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
-    name: { type: String },
-    company: { type: String },
-    description: { type: String },
-    imageUrl: { type: String },
+    heading: {
+        type: String
+    },
+    items: [{
+        name: { type: String },
+        company: { type: String },
+        description: { type: String },
+        logoUrl: { type: String },
+        websiteLink: { type: String },
+        resumeLink: { type: String },
+        preparationLink: { type: String },
+        downloadLink: { type: String },
+        examLink: { type: String },
+    }],
     isDeleted: { type: Boolean, default: false }
 },
     { timestamps: true }

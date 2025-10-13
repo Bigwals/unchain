@@ -1,5 +1,8 @@
 import { Types, Document } from "mongoose";
 
+/* ==========================
+   User
+========================== */
 export interface IUser extends Document {
     firstName: string;
     lastName: string;
@@ -8,58 +11,161 @@ export interface IUser extends Document {
     phoneNumber: string;
     planAvailed: string;
     password: string;
-    // otp: number;
     token: string;
     otpVerified: boolean;
     otpExpiresAt: Date;
     role: string;
-    isDeleted: boolean
+    isDeleted: boolean;
 }
 
+/* ==========================
+   Card Info
+========================== */
 export interface ICardInfo extends Document {
     userId: Types.ObjectId;
-    profileInfo: object,
-    colors: Record<string, string>[];
-    aboutCompanyInfo: object,
-    aboutMeInfo: object,
-    seo: object,
-    clientServices: object
-    isDeleted: boolean
+
+    // ✅ yourInformation section
+    yourInformation: {
+        name: string;
+        email: string;
+        phone: string;
+        personalProfile: string;
+        PaymentLink: string;
+        calendar: string;
+        buttons: Record<string, string>[];
+    };
+
+    // ✅ clientServices section
+    clientServices: {
+        calendlyLink: string;
+        paymentLink: string;
+    };
+
+    // ✅ style & color section
+    styleAndColor: {
+        headingColor: string;
+        paragraphColor: string;
+        buttonColor: string;
+        buttonBackground: string;
+        sectionBgColor: string;
+        iconColor: string;
+        iconBgColor: string;
+        mainHeadingColor: string;
+    };
+
+    // ✅ SEO section
+    seo: {
+        metaTitle: string;
+        metaDescription: string;
+        keywords: string[];
+    };
+
+    isDeleted: boolean;
 }
 
+/* ==========================
+   Social Media
+========================== */
 export interface ISocialMedia extends Document {
     cardId: Types.ObjectId;
-    title: string,
-    url: string,
-    icon: string,
-    isDeleted: boolean
+    title: string;
+    mediaUrl: string;
+    icon: string;
+    isDeleted: boolean;
 }
 
+/* ==========================
+   Testimonials
+========================== */
 export interface ITestimonials extends Document {
     cardId: Types.ObjectId;
-    name: string,
-    company: string,
-    description: string,
-    imageUrl: string,
-    isDeleted: boolean
+    heading: string;
+    items: Record<string, string>[]
+    // company: string;
+    // description: string;
+    // imageUrl: string;
+    isDeleted: boolean;
 }
 
+/* ==========================
+   Upload Media
+========================== */
 export interface IUploadMedia extends Document {
-    cardId: Types.ObjectId,
-    headShotImageUrl: string
-    businessLogoUrl: string
-    backgroundImageUrl: string
-    isDeleted: boolean
+    cardId: Types.ObjectId;
+    headShotImageUrl: string;
+    businessLogoUrl: string;
+    backgroundImageUrl: string;
+    isDeleted: boolean;
 }
 
+/* ==========================
+   Gallery
+========================== */
 export interface IGallery extends Document {
-    cardId: Types.ObjectId,
-    imageUrl: string,
-    isDeleted: boolean
+    cardId: Types.ObjectId;
+    // imageUrl: string;
+    sectionTitle: string,
+    items: Record<string, string>[]
+    isDeleted: boolean;
 }
 
+/* ==========================
+   About Section
+========================== */
+export interface IAboutSection extends Document {
+    cardId: Types.ObjectId;
+    sectionType: "aboutCompany" | "aboutMe";
+    heading: string;
+    items: Record<string, string>[];
+    isDeleted: boolean;
+}
+
+/* ==========================
+   Accordion
+========================== */
+export interface IAccordion extends Document {
+    cardId: Types.ObjectId;
+    heading: string;
+    items: Record<string, string>[];
+    isDeleted: boolean;
+}
+
+/* ==========================
+   Job Section
+========================== */
+export interface IJob extends Document {
+    cardId: Types.ObjectId;
+    heading: string;
+    items: Record<string, string>[];
+    isDeleted: boolean;
+}
+
+/* ==========================
+   Review
+========================== */
+export interface IReview extends Document {
+    cardId: Types.ObjectId;
+    name: string;
+    comment: string;
+    rating: number;
+    isDeleted: boolean;
+}
+
+/* ==========================
+   Media Icon
+========================== */
+export interface IMediaIcon extends Document {
+    cardId: Types.ObjectId;
+    name: string;
+    link: string;
+    iconComponent: string;
+}
+
+/* ==========================
+   User Media (if still used)
+========================== */
 export interface IUserMedia extends Document {
-    userId: Types.ObjectId,
-    url: string,
-    isDeleted: boolean
+    userId: Types.ObjectId;
+    url: string;
+    isDeleted: boolean;
 }

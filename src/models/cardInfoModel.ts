@@ -1,58 +1,66 @@
 // cardInfo.ts
 import { Schema, model } from "mongoose";
 import { ICardInfo } from "../types/interface";
+import { optional } from "zod";
 
-const cardInfoSchema: Schema = new Schema<ICardInfo>({
+const cardInfoSchema = new Schema<ICardInfo>({
     userId: {
         type: Schema.Types.ObjectId,
         ref: "User"
     },
-    profileInfo: {
-        cardName: { type: String },
-        personalProfile: { type: String },
-        email: { type: String },
-        phoneNumber: { type: String },
-    },
-    colors: [{
-        type: Map, of: String
-    }],
-    aboutCompanyInfo: {
+
+    // ✅ yourInformation
+    yourInformation: {
         name: { type: String },
-        description: { type: String },
-        mediaUrl: { type: String },
-        isDeleted: { type: Boolean, default: false },
+        email: { type: String },
+        // phone: { type: String },
+        // personalProfile: { type: String },
+        // PaymentLink: { type: String },
+        // calendar: { type: String },
+        // buttons: [{ type: Map of: String }]
+        buttons: [{
+            name: { type: String },
+            link: { type: String, optional },
+            type: { type: String }
+        }]
     },
-    aboutMeInfo: {
-        description: { type: String },
-        mediaUrl: { type: String },
-        isDeleted: { type: Boolean, default: false },
+
+    // ✅ clientServices
+    clientServices: {
+        calendlyLink: { type: String },
+        paymentLink: { type: String }
     },
+
+    // ✅ style and colors
+    styleAndColor: {
+        headingColor: { type: String },
+        paragraphColor: { type: String },
+        buttonColor: { type: String },
+        buttonBackground: { type: String },
+        sectionBgColor: { type: String },
+        iconColor: { type: String },
+        iconBgColor: { type: String },
+        mainHeadingColor: { type: String }
+    },
+
+    // ✅ SEO section
     seo: {
         metaTitle: { type: String },
         metaDescription: { type: String },
         keywords: [{ type: String }]
     },
-    clientServices: {
-        setAnAppointment: { type: String },
-        payment_shopping_link: { type: String }
-    },
-    isDeleted: { type: Boolean, default: false }
-},
-    {
-        toJSON: { virtuals: true },
-        toObject: { virtuals: true }
-    },
-);
 
-// 👉 Add virtuals for references
-cardInfoSchema.virtual("socialMediaLinks", {
-    ref: "SocialMedia",
-    localField: "_id",
-    foreignField: "cardId"
+    // ✅ Virtual references
+    isDeleted: { type: Boolean, default: false }
+}, {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
 });
 
-cardInfoSchema.virtual("testimonials", {
-    ref: "Testimonial",
+// Virtual relations
+cardInfoSchema.virtual("socialMedia", {
+    ref: "SocialMedia",
     localField: "_id",
     foreignField: "cardId"
 });
@@ -63,8 +71,32 @@ cardInfoSchema.virtual("gallery", {
     foreignField: "cardId"
 });
 
+cardInfoSchema.virtual("testimonials", {
+    ref: "Testimonial",
+    localField: "_id",
+    foreignField: "cardId"
+});
+
 cardInfoSchema.virtual("uploadMedia", {
     ref: "UploadMedia",
+    localField: "_id",
+    foreignField: "cardId"
+});
+
+cardInfoSchema.virtual("accordion", {
+    ref: "Accordion",
+    localField: "_id",
+    foreignField: "cardId"
+});
+
+cardInfoSchema.virtual("aboutSections", {
+    ref: "AboutSection",
+    localField: "_id",
+    foreignField: "cardId"
+});
+
+cardInfoSchema.virtual("jobs", {
+    ref: "Job",
     localField: "_id",
     foreignField: "cardId"
 });

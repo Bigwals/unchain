@@ -6,12 +6,23 @@ const uploadMediaSchema: Schema = new Schema<IUploadMedia>({
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
-    headShotImageUrl: { type: String },
+    // headShotImageUrl: { type: String },
+    headShotImageUrl: {
+        mediaType: {
+            type: String, // "image" or "video"
+            enum: ["image", "video"],
+            required: false,
+        },
+        mediaUrl: {
+            type: String,
+            required: false,
+        }
+    },
     businessLogoUrl: { type: String },
     backgroundImageUrl: { type: String },
     isDeleted: { type: Boolean, default: false }
-}, 
-{ timestamps: true }
+},
+    { timestamps: true }
 );
 
 export const UploadMedia = model("UploadMedia", uploadMediaSchema);

@@ -7,7 +7,7 @@ const socialMediaSchema: Schema = new Schema<ISocialMedia>({
         ref: "CardInfo"
     },
     title: { type: String },
-    url: { type: String },
+    mediaUrl: { type: String },
     icon: { type: String },
     isDeleted: { type: Boolean, default: false }
 },
