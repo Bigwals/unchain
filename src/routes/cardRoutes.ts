@@ -10,7 +10,7 @@ router.post("/create-card", authenticate, upload, createCard);
 router.patch("/update-card", authenticate, upload, updateCard);
 router.get("/get-all-cards", authenticate, getAllCards);
 router.get("/get-single-card", authenticate, getSingleCard);
-router.get("/view-card", viewCard)
+// router.get("/view-card", viewCard)
 router.delete("/delete-card/:cardId", authenticate, deleteCard)
 router.delete("/delete-media", authenticate, deleteMedia)
 // router.delete("/delete-mediagroup")
