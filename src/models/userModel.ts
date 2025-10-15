@@ -5,6 +5,7 @@ const userSchema: Schema = new Schema<IUser>({
     firstName: { type: String },
     lastName: { type: String },
     isActive: { type: Boolean, default: true },
+    status: { type: Boolean, default: true },
     email: { type: String },
     phoneNumber: { type: String },
     planAvailed: { type: String },

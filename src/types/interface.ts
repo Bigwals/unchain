@@ -10,7 +10,7 @@ export interface IUser extends Document {
     email: string;
     phoneNumber: string;
     planAvailed: string;
-    status: "active" | "inactive";
+    status: boolean;
     password: string;
     token: string;
     otpVerified: boolean;
