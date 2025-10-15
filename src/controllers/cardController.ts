@@ -34,6 +34,7 @@ export const createCard = async (req: Request, res: Response) => {
             }
         };
 
+
         /* ---------------------- Parse All JSON Fields ---------------------- */
         const yourInformation = parseField(req.body.yourInformation);
         const clientServices = parseField(req.body.clientServices);
@@ -45,11 +46,13 @@ export const createCard = async (req: Request, res: Response) => {
         const testimonials = parseField(req.body.testimonials);
         const review = parseField(req.body.review);
         const gallery = parseField(req.body.gallery);
-        const seo = parseField(req.body.seo);
+        let seo = parseField(req.body.seo);
         const mediaIcon = parseField(req.body.mediaIcon);
         const socialMedia = parseField(req.body.socialMedia);
         const media = parseField(req.body.media);
+        // return res.json({seo})
 
+        // let seo = null;
         // if (typeof seo === "string") {
         //     try {
         //         seo = JSON.parse(seo);
