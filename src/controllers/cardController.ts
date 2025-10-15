@@ -45,18 +45,18 @@ export const createCard = async (req: Request, res: Response) => {
         const testimonials = parseField(req.body.testimonials);
         const review = parseField(req.body.review);
         const gallery = parseField(req.body.gallery);
-        let seo = JSON.parse(req.body.seo);
+        const seo = parseField(req.body.seo);
         const mediaIcon = parseField(req.body.mediaIcon);
         const socialMedia = parseField(req.body.socialMedia);
         const media = parseField(req.body.media);
 
-        if (typeof seo === "string") {
-            try {
-                seo = JSON.parse(seo);
-            } catch (err) {
-                return res.status(400).json({ message: "Invalid JSON format in seo field" });
-            }
-        } 5
+        // if (typeof seo === "string") {
+        //     try {
+        //         seo = JSON.parse(seo);
+        //     } catch (err) {
+        //         return res.status(400).json({ message: "Invalid JSON format in seo field" });
+        //     }
+        // }
 
         // return res.json({ files: files })
 

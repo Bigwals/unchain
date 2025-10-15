@@ -31,13 +31,14 @@ export const resetPassword = (req: Request, res: Response) => {
 
 export const getProfile = async (req: Request, res: Response) => {
     try {
-        const userId = (req as any).user.id;
-        const user = await User.findById({ id: userId });
+        const id = (req as any).user.id;
+        // return res.json({userId});
+        const user = await User.findById(id);
         if (!user) {
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
         }
-        return res.status(StatusCode.OK).json({ message: Messages.USER_PROFILE });
-    } catch (error) {
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+        return res.status(StatusCode.OK).json({ message: Messages.USER_PROFILE, user });
+    } catch (error: any) {
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
 }
