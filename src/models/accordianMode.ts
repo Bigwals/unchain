@@ -7,6 +7,7 @@ const accordionSchema = new Schema<IAccordion>({
         ref: "CardInfo"
     },
     heading: { type: String },
+    position: { type: String },
     items: [{
         question: { type: String },
         answer: { type: String },

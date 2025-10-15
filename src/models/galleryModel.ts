@@ -9,6 +9,7 @@ const gallerySchema: Schema = new Schema<IGallery>({
     sectionTitle: {
         type: String,
     },
+    position: { type: String },
     items: [{
         title: { type: String },
         description: { type: String },

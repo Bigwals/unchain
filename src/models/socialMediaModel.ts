@@ -6,6 +6,7 @@ const socialMediaSchema: Schema = new Schema<ISocialMedia>({
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
+    position: { type: String },
     title: { type: String },
     mediaUrl: { type: String },
     icon: { type: String },

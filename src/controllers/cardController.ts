@@ -144,6 +144,7 @@ export const createCard = async (req: Request, res: Response) => {
             yourInformation: {
                 name: yourInformation?.name,
                 email: yourInformation?.email,
+                position: yourInformation?.position,
                 buttons:
                     yourInformation?.buttons?.map((btn: any) => ({
                         name: btn.name,
@@ -159,6 +160,7 @@ export const createCard = async (req: Request, res: Response) => {
         /* ---------------------- UPLOAD MEDIA ---------------------- */
         await UploadMedia.create({
             cardId: cardInfo._id,
+            position: media.position,
             headShotImageUrl: {
                 mediaType: media?.headShotImageUrl?.mediaType || null,
                 mediaUrl: media?.headShotImageUrl?.mediaUrl || null,
@@ -173,6 +175,7 @@ export const createCard = async (req: Request, res: Response) => {
                 cardId: cardInfo._id,
                 sectionType: "aboutCompany",
                 heading: aboutCompany.heading,
+                position: aboutCompany.position,
                 items: aboutCompany.items?.map((item: any) => ({
                     name: item.name,
                     description: item.description,
@@ -188,6 +191,7 @@ export const createCard = async (req: Request, res: Response) => {
                 cardId: cardInfo._id,
                 sectionType: "aboutMe",
                 heading: aboutMe.heading,
+                position: aboutMe.position,
                 items: aboutMe.items?.map((item: any) => ({
                     name: item.name,
                     description: item.description,
@@ -202,6 +206,7 @@ export const createCard = async (req: Request, res: Response) => {
             await Accordion.create({
                 cardId: cardInfo._id,
                 heading: accordion.heading,
+                position: accordion.position,
                 items: accordion.items?.map((item: any) => ({
                     question: item.question,
                     answer: item.answer,
@@ -214,6 +219,7 @@ export const createCard = async (req: Request, res: Response) => {
             await Job.create({
                 cardId: cardInfo._id,
                 heading: jobs.heading,
+                position: jobs.position,
                 items: jobs.items?.map((item: any) => ({
                     title: item.title,
                     shortDescription: item.shortDescription,
@@ -234,6 +240,7 @@ export const createCard = async (req: Request, res: Response) => {
             await Testimonial.create({
                 cardId: cardInfo._id,
                 heading: testimonials.heading || "",
+                position: testimonials.position || "",
                 items: testimonials.items?.map((item: any) => ({
                     name: item.name,
                     company: item.company,
@@ -257,6 +264,7 @@ export const createCard = async (req: Request, res: Response) => {
                         name: r.name,
                         comment: r.comment,
                         rating: r.rating,
+                        position: r.position,
                     })
                 )
             );
@@ -267,6 +275,7 @@ export const createCard = async (req: Request, res: Response) => {
             await Gallery.create({
                 cardId: cardInfo._id,
                 sectionTitle: gallery.sectionTitle,
+                position: gallery.position,
                 items: gallery.items?.map((g: any) => ({
                     title: g.title,
                     description: g.description,
@@ -284,6 +293,7 @@ export const createCard = async (req: Request, res: Response) => {
                         name: icon.name,
                         link: icon.link,
                         iconComponent: icon.iconComponent,
+                        position: icon.position,
                     })
                 )
             );
@@ -298,6 +308,7 @@ export const createCard = async (req: Request, res: Response) => {
                         title: sm.title,
                         mediaUrl: sm.mediaUrl,
                         icon: sm.icon,
+                        position: sm.position,
                     })
                 )
             );

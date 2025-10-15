@@ -6,9 +6,10 @@ const reviewSchema = new Schema<IReview>({
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
+    position: { type: String },
     name: { type: String },
     comment: { type: String },
-    rating: { type: Number },
+    rating: { type: String },
     isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 

@@ -11,6 +11,7 @@ const cardInfoSchema = new Schema<ICardInfo>({
 
     // ✅ yourInformation
     yourInformation: {
+        position: { type: String },
         name: { type: String },
         email: { type: String },
         // phone: { type: String },
@@ -27,12 +28,14 @@ const cardInfoSchema = new Schema<ICardInfo>({
 
     // ✅ clientServices
     clientServices: {
+        position: { type: String },
         calendlyLink: { type: String },
         paymentLink: { type: String }
     },
 
     // ✅ style and colors
     styleAndColor: {
+        position: { type: String },
         headingColor: { type: String },
         paragraphColor: { type: String },
         buttonColor: { type: String },
@@ -45,6 +48,7 @@ const cardInfoSchema = new Schema<ICardInfo>({
 
     // ✅ SEO section
     seo: {
+        position: { type: String },
         metaTitle: { type: String },
         metaDescription: { type: String },
         keywords: [{ type: String }]

@@ -10,11 +10,13 @@ export interface IUser extends Document {
     email: string;
     phoneNumber: string;
     planAvailed: string;
+    status: "active" | "inactive";
     password: string;
     token: string;
     otpVerified: boolean;
     otpExpiresAt: Date;
     role: string;
+    position: string;
     isDeleted: boolean;
 }
 
@@ -26,6 +28,7 @@ export interface ICardInfo extends Document {
 
     // ✅ yourInformation section
     yourInformation: {
+        position: string;
         name: string;
         email: string;
         phone: string;
@@ -37,12 +40,14 @@ export interface ICardInfo extends Document {
 
     // ✅ clientServices section
     clientServices: {
+        position: string;
         calendlyLink: string;
         paymentLink: string;
     };
 
     // ✅ style & color section
     styleAndColor: {
+        position: string;
         headingColor: string;
         paragraphColor: string;
         buttonColor: string;
@@ -55,6 +60,7 @@ export interface ICardInfo extends Document {
 
     // ✅ SEO section
     seo: {
+        position: string;
         metaTitle: string;
         metaDescription: string;
         keywords: string[];
@@ -71,6 +77,7 @@ export interface ISocialMedia extends Document {
     title: string;
     mediaUrl: string;
     icon: string;
+    position: string;
     isDeleted: boolean;
 }
 
@@ -80,6 +87,7 @@ export interface ISocialMedia extends Document {
 export interface ITestimonials extends Document {
     cardId: Types.ObjectId;
     heading: string;
+    position: string;
     items: Record<string, string>[]
     // company: string;
     // description: string;
@@ -92,6 +100,7 @@ export interface ITestimonials extends Document {
 ========================== */
 export interface IUploadMedia extends Document {
     cardId: Types.ObjectId;
+    position: string;
     headShotImageUrl: string;
     businessLogoUrl: string;
     backgroundImageUrl: string;
@@ -105,6 +114,7 @@ export interface IGallery extends Document {
     cardId: Types.ObjectId;
     // imageUrl: string;
     sectionTitle: string,
+    position: string;
     items: Record<string, string>[]
     isDeleted: boolean;
 }
@@ -116,6 +126,7 @@ export interface IAboutSection extends Document {
     cardId: Types.ObjectId;
     sectionType: "aboutCompany" | "aboutMe";
     heading: string;
+    position: string;
     items: Record<string, string>[];
     isDeleted: boolean;
 }
@@ -126,6 +137,7 @@ export interface IAboutSection extends Document {
 export interface IAccordion extends Document {
     cardId: Types.ObjectId;
     heading: string;
+    position: string;
     items: Record<string, string>[];
     isDeleted: boolean;
 }
@@ -136,6 +148,7 @@ export interface IAccordion extends Document {
 export interface IJob extends Document {
     cardId: Types.ObjectId;
     heading: string;
+    position: string;
     items: Record<string, string>[];
     isDeleted: boolean;
 }
@@ -147,7 +160,8 @@ export interface IReview extends Document {
     cardId: Types.ObjectId;
     name: string;
     comment: string;
-    rating: number;
+    rating: string;
+    position: string;
     isDeleted: boolean;
 }
 
@@ -159,6 +173,7 @@ export interface IMediaIcon extends Document {
     name: string;
     link: string;
     iconComponent: string;
+    position: string;
 }
 
 /* ==========================
@@ -167,5 +182,6 @@ export interface IMediaIcon extends Document {
 export interface IUserMedia extends Document {
     userId: Types.ObjectId;
     url: string;
+    position: string;
     isDeleted: boolean;
 }

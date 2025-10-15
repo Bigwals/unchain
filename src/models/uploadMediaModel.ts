@@ -6,6 +6,7 @@ const uploadMediaSchema: Schema = new Schema<IUploadMedia>({
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
+    position: { type: String },
     // headShotImageUrl: { type: String },
     headShotImageUrl: {
         mediaType: {

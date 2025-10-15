@@ -11,6 +11,7 @@ const aboutSectionSchema = new Schema<IAboutSection>({
         enum: ["aboutCompany", "aboutMe"],
         required: true
     },
+    position: { type: String },
     heading: { type: String },
     items: [{
         name: { type: String },

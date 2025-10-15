@@ -9,6 +9,7 @@ const testimonialSchema: Schema = new Schema<ITestimonials>({
     heading: {
         type: String
     },
+    position: { type: String },
     items: [{
         name: { type: String },
         company: { type: String },

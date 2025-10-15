@@ -7,6 +7,7 @@ const jobSchema = new Schema<IJob>({
         ref: "CardInfo"
     },
     heading: { type: String },
+    position: { type: String },
     items: [{
         title: { type: String },
         shortDescription: { type: String },
