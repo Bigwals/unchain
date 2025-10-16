@@ -21,7 +21,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
         }
         (req as any).user = decoded;
         next();
-    } catch (err) {
+    } catch (err: any) {
         res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OR_EXPIRED_TOKEN });
         return;
     }

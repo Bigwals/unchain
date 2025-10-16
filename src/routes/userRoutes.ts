@@ -5,6 +5,6 @@ import { authenticate } from "../middlewares/authMiddleware";
 const router = express.Router();
 
 router.post("/reset-password", authenticate, resetPassword);
-router.get("/get-profile", authenticate, getProfile);
+router.get("/profile", authenticate, getProfile);
 
 export default router;
