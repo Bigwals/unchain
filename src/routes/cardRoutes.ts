@@ -8,7 +8,7 @@ const router = express.Router();
 
 router.post("/create-card", authenticate, upload, createCard);
 router.patch("/update-card", authenticate, upload, updateCard);
-router.patch("/update-status", authenticate, );
+router.patch("/update-status", authenticate, updateStatus);
 router.get("/get-all-cards", authenticate, getAllCards);
 router.get("/get-single-card", authenticate, getSingleCard);
 // router.get("/view-card", viewCard)
