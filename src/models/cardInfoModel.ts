@@ -11,6 +11,11 @@ const cardInfoSchema = new Schema<ICardInfo>({
     cardName: {
         type: String
     },
+    
+    status: {
+        type: String,
+        default: "active"
+    },
 
     // ✅ yourInformation
     yourInformation: {

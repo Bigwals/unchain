@@ -26,6 +26,7 @@ export interface IUser extends Document {
 export interface ICardInfo extends Document {
     userId: Types.ObjectId;
     cardName: string,
+    status: string,
     // ✅ yourInformation section
     yourInformation: {
         position: string;
