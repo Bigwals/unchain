@@ -37,6 +37,7 @@ export const createCard = async (req: Request, res: Response) => {
 
         /* ---------------------- Parse All JSON Fields ---------------------- */
         const yourInformation = parseField(req.body.yourInformation);
+        const cardName = parseField(req.body.cardName);
         const clientServices = parseField(req.body.clientServices);
         const styleAndColor = parseField(req.body.styleAndColor);
         const aboutCompany = parseField(req.body.aboutCompany);
@@ -141,6 +142,7 @@ export const createCard = async (req: Request, res: Response) => {
         /* ---------------------- CREATE MAIN CARD ---------------------- */
         const cardInfo = await CardInfo.create({
             userId,
+            cardName,
             yourInformation: {
                 name: yourInformation?.name,
                 email: yourInformation?.email,
