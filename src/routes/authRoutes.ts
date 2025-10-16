@@ -1,5 +1,6 @@
 import express from "express";
 import { register, verifyEmail, resendOTP, login } from "../controllers/authController";
+import { authenticate } from "../middlewares/authMiddleware";
 
 const router = express.Router();
 

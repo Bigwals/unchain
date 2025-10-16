@@ -11,6 +11,7 @@ import { generateToken } from "../utils/jwt";
 import { deleteOtp, generateOtp } from "../utils/otp";
 import { sendOtpEmail } from "../utils/mailer"; import { randomUUID } from "crypto";
 import axios from "axios";
+import { User } from "../models/userModel";
 
 dotenv.config();
 
