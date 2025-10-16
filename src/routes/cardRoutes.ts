@@ -1,5 +1,5 @@
 import express from "express";
-import { createCard, updateCard, getAllCards, getSingleCard, deleteCard, deleteMedia } from "../controllers/cardController";
+import { createCard, updateCard, getAllCards, getSingleCard, deleteCard, deleteMedia, updateStatus } from "../controllers/cardController";
 import { authenticate } from "../middlewares/authMiddleware";
 import { upload } from "../middlewares/uploads";
 // import { uploadAndValidate } from "../middlewares/uploads";
@@ -8,6 +8,7 @@ const router = express.Router();
 
 router.post("/create-card", authenticate, upload, createCard);
 router.patch("/update-card", authenticate, upload, updateCard);
+router.patch("/update-status", authenticate, );
 router.get("/get-all-cards", authenticate, getAllCards);
 router.get("/get-single-card", authenticate, getSingleCard);
 // router.get("/view-card", viewCard)
