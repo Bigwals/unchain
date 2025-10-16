@@ -8,17 +8,15 @@ const cardInfoSchema = new Schema<ICardInfo>({
         type: Schema.Types.ObjectId,
         ref: "User"
     },
+    cardName: {
+        type: String
+    },
 
     // ✅ yourInformation
     yourInformation: {
         position: { type: String },
         name: { type: String },
         email: { type: String },
-        // phone: { type: String },
-        // personalProfile: { type: String },
-        // PaymentLink: { type: String },
-        // calendar: { type: String },
-        // buttons: [{ type: Map of: String }]
         buttons: [{
             name: { type: String },
             link: { type: String, optional },
