@@ -31,7 +31,7 @@ export const resetPassword = (req: Request, res: Response) => {
 
 export const getProfile = async (req: Request, res: Response) => {
     try {
-        const id = (req as any).user.id;
+        const id = (req as any).query.id;
         // return res.json({userId});
         const user = await User.findById(id);
         if (!user) {
