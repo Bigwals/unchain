@@ -1054,25 +1054,31 @@ export const updateStatus = async (req: Request, res: Response) => {
     try {
         const { id, status } = req.body;
 
-        const updatedCard = await CardInfo.findByIdAndUpdate(id, {
-            status
-        },
-            { $set: true }
-        )
+        // Update the card by ID
+        const updatedCard = await CardInfo.findByIdAndUpdate(
+            id,
+            { $set: { status } },
+            { new: true } // returns the updated document
+        );
 
-        if (!updateCard) {
-
+        if (!updatedCard) {
+            return res.status(StatusCode.NOT_FOUND).json({
+                message: "Card not found.",
+            });
         }
-        return res.status(StatusCode.OK).json()
 
+        return res.status(StatusCode.OK).json({
+            message: "Status updated successfully.",
+            data: updatedCard,
+        });
     } catch (error: any) {
-        console.error("❌ Error in createCard:", error);
+        console.error("❌ Error in updateStatus:", error);
         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
             message: Messages.INTERNAL_SERVER_ERROR,
             error: error.message,
         });
     }
-}
+};
 
 export const getAllCards = async (req: Request, res: Response) => {
     try {
