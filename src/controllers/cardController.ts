@@ -119,7 +119,7 @@ export const createCard = async (req: Request, res: Response) => {
 
     // Process uploaded files: for each file, determine its target path in parsed objects
     const files = req.files as Express.Multer.File[] || [];
-    const uploadUrl = (filename: string) => `/${filename}`;
+    const uploadUrl = (filename: string) => `${filename}`;
 
     // We'll try mapping each file to bodyParsed by interpreting the file.fieldname.
     // The frontend should name file fields consistently. We support common patterns:
