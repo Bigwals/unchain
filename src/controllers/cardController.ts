@@ -1,6 +1,7 @@
 import { Request, Response } from "express"
 import fs from "fs";
 import path from "path";
+import jwt from "jsonwebtoken";
 import { StatusCode } from "../constants/statusCodes";
 import { Messages } from "../constants/responseMessages";
 import { userCards } from "../queries";
@@ -19,6 +20,8 @@ import { Accordion } from "../models/accordianMode";
 import { Job } from "../models/jobModel";
 import { Review } from "../models/reviewModel";
 import { MediaIcon } from "../models/mediaIconModel";
+import { verifyToken } from "../utils/jwt";
+import { User } from "../models/userModel";
 
 export const createCard = async (req: Request, res: Response) => {
     try {
@@ -1121,23 +1124,75 @@ export const getSingleCard = async (req: Request, res: Response) => {
     }
 }
 
+// old
+// export const viewCard = async (req: Request, res: Response) => {
+//     try {
+//         const cardId = req.query.id;
+//         const card = await getCardDetailsById(cardId as string);
+
+//         if (!card) {
+//             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+//         }
+
+//         return res.status(StatusCode.OK).json({
+//             message: Messages.USER_CARD_FETCHED,
+//             card
+//         });
+//     } catch (error: any) {
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+//     }
+// }
+
+// new
 export const viewCard = async (req: Request, res: Response) => {
     try {
-        const cardId = req.query.id;
-        const card = await getCardDetailsById(cardId as string);
+        const cardId = req.query.id as string;
+        const id = req.query.userId;
 
+        if (!cardId) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: "Card ID is required" });
+        }
+
+        // Get card details
+        const card = await getCardDetailsById(cardId);
         if (!card) {
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
         }
 
-        return res.status(StatusCode.OK).json({
-            message: Messages.USER_CARD_FETCHED,
-            card
-        });
+        // 🪵 Debug logs
+        console.log("Decoded userId:", id);
+        console.log("Card userId:", card.userId.toString());
+        console.log("Card status:", card.status);
+
+        // If card inactive → only owner can view it
+        if (id) {
+            const user = await User.findById(id);
+            if (!user) {
+                return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+            }
+
+            return res.status(StatusCode.OK).json({
+                message: Messages.USER_CARD_FETCHED,
+                card,
+            });
+        } else {
+            if (card.status === 'inactive') {
+                return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+            }
+
+            return res.status(StatusCode.OK).json({
+                message: Messages.USER_CARD_FETCHED,
+                card,
+            });
+        }
+
     } catch (error: any) {
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+        console.error("Error in viewCard:", error);
+        return res
+            .status(StatusCode.INTERNAL_SERVER_ERROR)
+            .json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
-}
+};
 
 export const deleteCard = async (req: Request, res: Response) => {
     try {
