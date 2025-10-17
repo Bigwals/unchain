@@ -43,7 +43,7 @@ const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, uploadDir),
     filename: (_req, file, cb) => {
         const safe = file.originalname.replace(/\s+/g, "_");
-        cb(null, `${Date.now()}-${safe}`);
+        cb(null, `${safe}`);
     },
 });
 
