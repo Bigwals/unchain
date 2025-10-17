@@ -1,29 +1,35 @@
 import { Schema, model } from "mongoose";
-import { IUploadMedia } from "../types/interface";
+// import { IUploadMedia } from "../types/interface";
 
-const uploadMediaSchema: Schema = new Schema<IUploadMedia>({
+const uploadMediaSchema = new Schema({
     cardId: {
         type: Schema.Types.ObjectId,
-        ref: "CardInfo"
+        ref: "CardInfo",
+        required: true
     },
     position: { type: String },
-    // headShotImageUrl: { type: String },
-    headShotImageUrl: {
-        mediaType: {
-            type: String, // "image" or "video"
-            enum: ["image", "video"],
-            required: false,
+    headshot: {
+        type: {
+            type: String, // e.g., "image"
         },
-        mediaUrl: {
-            type: String,
-            required: false,
-        }
+        media: {
+            path: { type: String },
+            relativePath: { type: String },
+            preview: { type: String }
+        },
+        youtubeLink: { type: String }
     },
-    businessLogoUrl: { type: String },
-    backgroundImageUrl: { type: String },
+    logo: {
+        path: { type: String },
+        relativePath: { type: String },
+        preview: { type: String }
+    },
+    background: {
+        path: { type: String },
+        relativePath: { type: String },
+        preview: { type: String }
+    },
     isDeleted: { type: Boolean, default: false }
-},
-    { timestamps: true }
-);
+}, { timestamps: true });
 
 export const UploadMedia = model("UploadMedia", uploadMediaSchema);

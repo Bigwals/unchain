@@ -1,25 +1,33 @@
 import { Schema, model } from "mongoose";
-import { IGallery } from "../types/interface";
+// import { IGallery } from "../types/interface";
 
-const gallerySchema: Schema = new Schema<IGallery>({
+const gallerySchema: Schema = new Schema(
+  {
     cardId: {
-        type: Schema.Types.ObjectId,
-        ref: "CardInfo"
+      type: Schema.Types.ObjectId,
+      ref: "CardInfo",
+      required: true,
     },
-    sectionTitle: {
-        type: String,
-    },
+    heading: { type: String }, // ✅ renamed from sectionTitle → heading
     position: { type: String },
-    items: [{
+    items: [
+      {
         title: { type: String },
         description: { type: String },
-        // url: { type: Map, of: String },
-        mediaUrl: { type: String },
-    }],
-    // imageUrl: { type: String },
-    isDeleted: { type: Boolean, default: false }
-},
-    { timestamps: true }
+        type: { type: String }, // e.g. "image" or "video"
+        media: {
+          path: { type: String },
+          relativePath: { type: String },
+          preview: { type: String },
+        },
+        youtubeLink: { type: String },
+        flip: { type: Boolean, default: false },
+        id: { type: Number },
+      },
+    ],
+    isDeleted: { type: Boolean, default: false },
+  },
+  { timestamps: true }
 );
 
 export const Gallery = model("Gallery", gallerySchema);

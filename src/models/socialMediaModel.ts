@@ -1,15 +1,16 @@
 import { Schema, model } from "mongoose";
-import { ISocialMedia } from "../types/interface";
+// import { ISocialMedia } from "../types/interface";
 
-const socialMediaSchema: Schema = new Schema<ISocialMedia>({
+const socialMediaSchema: Schema = new Schema({
     cardId: {
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
     position: { type: String },
+    id: { type: String }, // from payload
     title: { type: String },
-    mediaUrl: { type: String },
-    icon: { type: String },
+    url: { type: String },
+    icon: { type: String },     // optional
     isDeleted: { type: Boolean, default: false }
 },
     { timestamps: true }

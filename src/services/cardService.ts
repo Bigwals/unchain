@@ -2,7 +2,7 @@ import { ObjectId } from "mongoose";
 import { CardInfo } from "../models/cardInfoModel"
 import { UploadMedia } from "../models/uploadMediaModel";
 import { SocialMedia } from "../models/socialMediaModel";
-import { ISocialMedia, ITestimonials } from "../types/interface";
+// import { ISocialMedia, ITestimonials } from "../types/interface";
 import { Testimonial } from "../models/testimonialModel";
 import { Gallery } from "../models/galleryModel";
 
@@ -34,93 +34,93 @@ export const uploadMedia = async (cardId: ObjectId, headShotImageUrl: string,
     return uploadedMedia;
 }
 
-export const socialMediaDetails = async (
-    cardId: ObjectId,
-    socialMedia: ISocialMedia[],
-    files: Express.Multer.File[]
-) => {
-    const results = await Promise.all(
-        socialMedia.map(async (sm, index) => {
-            const socialMediaFile = files.find(
-                (file) => file.fieldname === `socialMedia[${index}][icon]`
-            );
+// export const socialMediaDetails = async (
+//     cardId: ObjectId,
+//     socialMedia: ISocialMedia[],
+//     files: Express.Multer.File[]
+// ) => {
+//     const results = await Promise.all(
+//         socialMedia.map(async (sm, index) => {
+//             const socialMediaFile = files.find(
+//                 (file) => file.fieldname === `socialMedia[${index}][icon]`
+//             );
 
-            const iconFile = socialMediaFile ? socialMediaFile.filename : sm.icon || null;
+//             const iconFile = socialMediaFile ? socialMediaFile.filename : sm.icon || null;
 
-            if (sm.id) {
-                // Update existing record
-                return await SocialMedia.findByIdAndUpdate(
-                    sm.id,
-                    {
-                        $set: {
-                            cardId,
-                            title: sm.title,
-                            mediaUrl: sm.mediaUrl,
-                            icon: iconFile
-                        },
-                    },
-                    { new: true }
-                );
-            } else {
-                // Create new record
-                return await SocialMedia.create({
-                    cardId,
-                    title: sm.title,
-                    mediaUrl: sm.mediaUrl,
-                    icon: iconFile
-                });
-            }
-        })
-    );
+//             if (sm.id) {
+//                 // Update existing record
+//                 return await SocialMedia.findByIdAndUpdate(
+//                     sm.id,
+//                     {
+//                         $set: {
+//                             cardId,
+//                             title: sm.title,
+//                             mediaUrl: sm.mediaUrl,
+//                             icon: iconFile
+//                         },
+//                     },
+//                     { new: true }
+//                 );
+//             } else {
+//                 // Create new record
+//                 return await SocialMedia.create({
+//                     cardId,
+//                     title: sm.title,
+//                     mediaUrl: sm.mediaUrl,
+//                     icon: iconFile
+//                 });
+//             }
+//         })
+//     );
 
-    return results;
-};
+//     return results;
+// };
 
-export const testimonialDetails = async (
-    cardId: ObjectId,
-    testimonials: ITestimonials[],
-    files: Express.Multer.File[]
-) => {
-    const results = await Promise.all(
-        testimonials.map(async (testimonial, testimonialIndex) => {
-            // Process image files for nested items
-            const itemsWithImages = testimonial.items?.map((item, itemIndex) => {
-                const itemFile = files.find(
-                    (file) =>
-                        file.fieldname === `testimonials[${testimonialIndex}][items][${itemIndex}][logoUrl]`
-                );
-                return {
-                    ...item,
-                    logoUrl: itemFile ? itemFile.filename : item.logoUrl || null,
-                };
-            }) || [];
+// export const testimonialDetails = async (
+//     cardId: ObjectId,
+//     testimonials: ITestimonials[],
+//     files: Express.Multer.File[]
+// ) => {
+//     const results = await Promise.all(
+//         testimonials.map(async (testimonial, testimonialIndex) => {
+//             // Process image files for nested items
+//             const itemsWithImages = testimonial.items?.map((item, itemIndex) => {
+//                 const itemFile = files.find(
+//                     (file) =>
+//                         file.fieldname === `testimonials[${testimonialIndex}][items][${itemIndex}][logoUrl]`
+//                 );
+//                 return {
+//                     ...item,
+//                     logoUrl: itemFile ? itemFile.filename : item.logoUrl || null,
+//                 };
+//             }) || [];
 
-            if (testimonial.id) {
-                // Update existing testimonial document
-                return await Testimonial.findByIdAndUpdate(
-                    testimonial.id,
-                    {
-                        $set: {
-                            cardId,
-                            heading: testimonial.heading || "",
-                            items: itemsWithImages,
-                        },
-                    },
-                    { new: true }
-                );
-            } else {
-                // Create new testimonial document
-                return await Testimonial.create({
-                    cardId,
-                    heading: testimonial.heading || "",
-                    items: itemsWithImages,
-                });
-            }
-        })
-    );
+//             if (testimonial.id) {
+//                 // Update existing testimonial document
+//                 return await Testimonial.findByIdAndUpdate(
+//                     testimonial.id,
+//                     {
+//                         $set: {
+//                             cardId,
+//                             heading: testimonial.heading || "",
+//                             items: itemsWithImages,
+//                         },
+//                     },
+//                     { new: true }
+//                 );
+//             } else {
+//                 // Create new testimonial document
+//                 return await Testimonial.create({
+//                     cardId,
+//                     heading: testimonial.heading || "",
+//                     items: itemsWithImages,
+//                 });
+//             }
+//         })
+//     );
 
-    return results;
-};
+//     return results;
+// };
 
 export const galleryFiles = async (cardId: ObjectId, files: Express.Multer.File[]) => {
     // Collect all gallery files

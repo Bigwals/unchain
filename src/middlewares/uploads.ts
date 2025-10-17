@@ -1,33 +1,54 @@
-import multer, { StorageEngine } from 'multer';
-import { Request, Response, NextFunction } from 'express';
-import fs from 'fs';
-import path from 'path';
-import { fileTypeFilter } from './fileValidator';
+// import multer, { StorageEngine } from 'multer';
+// import { Request, Response, NextFunction } from 'express';
+// import fs from 'fs';
+// import path from 'path';
+// import { fileTypeFilter } from './fileValidator';
 
-const storage: StorageEngine = multer.diskStorage({
-    destination: function (
-        req: Request,
-        file: Express.Multer.File,
-        cb: (error: Error | null, destination: string) => void
-    ) {
-        cb(null, 'uploads/');
-    },
-    filename: function (
-        req: Request,
-        file: Express.Multer.File,
-        cb: (error: Error | null, filename: string) => void
-    ) {
-        cb(null, Date.now() + '-' + file.originalname);
+// const storage: StorageEngine = multer.diskStorage({
+//     destination: function (
+//         req: Request,
+//         file: Express.Multer.File,
+//         cb: (error: Error | null, destination: string) => void
+//     ) {
+//         cb(null, 'uploads/');
+//     },
+//     filename: function (
+//         req: Request,
+//         file: Express.Multer.File,
+//         cb: (error: Error | null, filename: string) => void
+//     ) {
+//         cb(null, Date.now() + '-' + file.originalname);
+//     },
+// });
+
+// export const upload = multer({
+//     storage,
+//     fileFilter: fileTypeFilter,
+//     // limits: {
+//     //     fileSize: 10 * 1024 * 1024, // 2MB
+//     // },
+// }).any();
+
+// src/middleware/upload.ts
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+const uploadDir = path.join(__dirname, "../../uploads");
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadDir),
+    filename: (_req, file, cb) => {
+        const safe = file.originalname.replace(/\s+/g, "_");
+        cb(null, `${Date.now()}-${safe}`);
     },
 });
 
-export const upload = multer({
-    storage,
-    fileFilter: fileTypeFilter,
-    // limits: {
-    //     fileSize: 10 * 1024 * 1024, // 2MB
-    // },
-}).any();
+export const upload = multer({ storage });
+
 
 // --- Step 1: Multer memory storage
 // const storage = multer.memoryStorage();

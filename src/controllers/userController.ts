@@ -6,7 +6,7 @@ import { findUserAndUpdate } from "../services/userService";
 import { CardInfo } from "../models/cardInfoModel";
 import { SocialMedia } from "../models/socialMediaModel";
 import { Testimonial } from "../models/testimonialModel";
-import { ISocialMedia, ITestimonials } from "../types/interface";
+// import { ISocialMedia, ITestimonials } from "../types/interface";
 import { User } from "../models/userModel";
 
 export const resetPassword = (req: Request, res: Response) => {

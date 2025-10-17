@@ -1,29 +1,32 @@
 import { Schema, model } from "mongoose";
-import { ITestimonials } from "../types/interface";
+// import { ITestimonials } from "../types/interface";
 
-const testimonialSchema: Schema = new Schema<ITestimonials>({
+const testimonialSchema = new Schema({
     cardId: {
         type: Schema.Types.ObjectId,
-        ref: "CardInfo"
+        ref: "CardInfo",
+        required: true
     },
-    heading: {
-        type: String
-    },
+    heading: { type: String },
     position: { type: String },
     items: [{
-        name: { type: String },
-        company: { type: String },
+        id: { type: Number },
+        title: { type: String },
         description: { type: String },
-        logoUrl: { type: String },
+        company: { type: String },
+        logo: {
+            path: { type: String },
+            relativePath: { type: String },
+            preview: { type: String }
+        },
         websiteLink: { type: String },
         resumeLink: { type: String },
         preparationLink: { type: String },
         downloadLink: { type: String },
-        examLink: { type: String },
+        takeExamLink: { type: String },
     }],
     isDeleted: { type: Boolean, default: false }
-},
-    { timestamps: true }
-);
+}, { timestamps: true });
+
 
 export const Testimonial = model("Testimonial", testimonialSchema);

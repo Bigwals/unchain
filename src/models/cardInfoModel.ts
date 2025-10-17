@@ -1,9 +1,9 @@
 // cardInfo.ts
 import { Schema, model } from "mongoose";
-import { ICardInfo } from "../types/interface";
+// import { ICardInfo } from "../types/interface";
 import { optional } from "zod";
 
-const cardInfoSchema = new Schema<ICardInfo>({
+const cardInfoSchema = new Schema({
     userId: {
         type: Schema.Types.ObjectId,
         ref: "User"
@@ -11,23 +11,40 @@ const cardInfoSchema = new Schema<ICardInfo>({
     cardName: {
         type: String
     },
-    
+
     status: {
         type: String,
         default: "active"
     },
 
     // ✅ yourInformation
+    // yourInformation: {
+    //     position: { type: String },
+    //     name: { type: String },
+    //     email: { type: String },
+    //     buttons: [{
+    //         name: { type: String },
+    //         link: { type: String, optional },
+    //         type: { type: String }
+    //     }]
+    // },
     yourInformation: {
-        position: { type: String },
         name: { type: String },
+        personalProfile: { type: String },
         email: { type: String },
-        buttons: [{
-            name: { type: String },
-            link: { type: String, optional },
-            type: { type: String }
-        }]
+        phone: { type: String },
+        PaymentLink: { type: String },
+        calendar: { type: String }, // corrected spelling from 'clander'
+        buttons: [
+            {
+                id: { type: Number },
+                name: { type: String },
+                link: { type: String }, 
+                type: { type: String },
+            },
+        ],
     },
+
 
     // ✅ clientServices
     clientServices: {
