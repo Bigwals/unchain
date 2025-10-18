@@ -131,4 +131,10 @@ cardInfoSchema.virtual("reviews", {
   foreignField: "cardId"
 });
 
+cardInfoSchema.virtual("mediaicons", {
+  ref: "MediaIcon", // ✅ should reference Review model, not Job
+  localField: "_id",
+  foreignField: "cardId"
+});
+
 export const CardInfo = model("CardInfo", cardInfoSchema);

@@ -188,5 +188,6 @@ export const getCardDetailsById = async (id: string) => {
         .populate("jobs")
         .populate("aboutSections")
         .populate("reviews")
+        .populate("mediaicons")
         .populate("uploadMedia");
 }
