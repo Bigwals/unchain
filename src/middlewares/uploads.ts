@@ -34,20 +34,55 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 
+// const uploadDir = path.join(__dirname, "../../uploads");
+// if (!fs.existsSync(uploadDir)) {
+//     fs.mkdirSync(uploadDir, { recursive: true });
+// }
+
+// const storage = multer.diskStorage({
+//     destination: (_req, _file, cb) => cb(null, uploadDir),
+//     filename: (_req, file, cb) => {
+//         const safe = file.originalname.replace(/\s+/g, "_");
+//         cb(null, `${safe}`);
+//     },
+// });
+
+// export const upload = multer({ storage });
+
 const uploadDir = path.join(__dirname, "../../uploads");
+
+// ✅ Ensure uploads folder exists
 if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+  fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+// ✅ Configure storage
 const storage = multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, uploadDir),
-    filename: (_req, file, cb) => {
-        const safe = file.originalname.replace(/\s+/g, "_");
-        cb(null, `${safe}`);
-    },
+  destination: (_req, _file, cb) => cb(null, uploadDir),
+  filename: (_req, file, cb) => {
+    const safeName = file.originalname.replace(/\s+/g, "_");
+    const uniqueName = `${Date.now()}-${safeName}`;
+    cb(null, uniqueName);
+  },
 });
 
-export const upload = multer({ storage });
+// ✅ File filter (optional, to restrict to images only)
+const fileFilter = (_req: any, file: Express.Multer.File, cb: any) => {
+  const allowedTypes = /jpeg|jpg|png|gif|webp|svg/;
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (allowedTypes.test(ext)) {
+    cb(null, true);
+  } else {
+    cb(new Error("Only image files are allowed!"));
+  }
+};
+
+// ✅ Configure Multer upload
+export const upload = multer({
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024 }, // ✅ 50 MB
+  fileFilter,
+});
 
 
 // --- Step 1: Multer memory storage

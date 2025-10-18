@@ -4,13 +4,18 @@ import morgan from "morgan";
 import shareRoutes from "./routes/shareRoutes"; // contains your public route
 import path from "path";
 import routes from "./routes"
+import bodyParser from "body-parser";
 
 const app = express();
 
+// ✅ Increase upload size limit
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use(bodyParser.json({ limit: "50mb" }));
+app.use(bodyParser.urlencoded({ limit: "50mb", extended: true }));
+
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(morgan('dev'));
+app.use(morgan("dev"));
 
 // app.use("/uploads", express.static("uploads"));
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));

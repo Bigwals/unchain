@@ -391,7 +391,7 @@ export const createCard = async (req: Request, res: Response) => {
     /* ---------------------- RESPONSE ---------------------- */
     return res.status(201).json({
       message: "Card created successfully",
-      cardId: cardInfo._id,
+      cardId: cardInfo,
     });
   } catch (error: any) {
     console.error("❌ Error in createCard:", error);
