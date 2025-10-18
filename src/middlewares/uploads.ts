@@ -61,27 +61,27 @@ const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) => {
     const safeName = file.originalname.replace(/\s+/g, "_");
-    const uniqueName = `${Date.now()}-${safeName}`;
+    const uniqueName = `${safeName}`;
     cb(null, uniqueName);
   },
 });
 
 // ✅ File filter (optional, to restrict to images only)
-const fileFilter = (_req: any, file: Express.Multer.File, cb: any) => {
-  const allowedTypes = /jpeg|jpg|png|gif|webp|svg/;
-  const ext = path.extname(file.originalname).toLowerCase();
-  if (allowedTypes.test(ext)) {
-    cb(null, true);
-  } else {
-    cb(new Error("Only image files are allowed!"));
-  }
-};
+// const fileFilter = (_req: any, file: Express.Multer.File, cb: any) => {
+//   const allowedTypes = /jpeg|jpg|png|gif|webp|svg/;
+//   const ext = path.extname(file.originalname).toLowerCase();
+//   if (allowedTypes.test(ext)) {
+//     cb(null, true);
+//   } else {
+//     cb(new Error("Only image files are allowed!"));
+//   }
+// };
 
 // ✅ Configure Multer upload
 export const upload = multer({
   storage,
   limits: { fileSize: 50 * 1024 * 1024 }, // ✅ 50 MB
-  fileFilter,
+//   fileFilter,
 });
 
 
