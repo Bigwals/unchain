@@ -6,8 +6,8 @@ import { upload } from "../middlewares/uploads";
 
 const router = express.Router();
 
-router.post("/create-card", authenticate, upload.any(), createCard);
-// router.patch("/update-card", authenticate, upload, updateCard);
+router.post("/create-card", authenticate, createCard);
+router.patch("/update-card/:cardId", authenticate, updateCard);
 router.patch("/update-status", authenticate, updateStatus);
 router.get("/get-all-cards", authenticate, getAllCards);
 router.get("/get-single-card", authenticate, getSingleCard);
