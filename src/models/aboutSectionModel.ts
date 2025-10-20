@@ -13,12 +13,6 @@ const aboutSectionSchema = new Schema({
     },
     position: { type: String },
     heading: { type: String },
-    // items: [{
-    //     name: { type: String },
-    //     description: { type: String },
-    //     mediaType: { type: String, enum: ["Image", "Video"] },
-    //     mediaUrl: { type: String },
-    // }],
     items: [{
         id: { type: String }, // ✅ added to match payload
         title: { type: String },

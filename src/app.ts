@@ -18,7 +18,9 @@ app.use(cors());
 app.use(morgan("dev"));
 
 // app.use("/uploads", express.static("uploads"));
-app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+// app.use("/uploads", express.static(path.join(__dirname, "../uploads"))); // old
+// ✅ Serve the same folder you used in uploads.ts
+app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
 app.get("/", (req, res) => {
     res.send("Welcome to Unchain3D Backend");

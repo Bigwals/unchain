@@ -8,6 +8,7 @@ import { SocialMedia } from "../models/socialMediaModel";
 import { Testimonial } from "../models/testimonialModel";
 // import { ISocialMedia, ITestimonials } from "../types/interface";
 import { User } from "../models/userModel";
+import { UserMedia } from "../models/userMedia";
 
 export const resetPassword = (req: Request, res: Response) => {
     // try {
@@ -68,4 +69,32 @@ export const myProfile = async (req: Request, res: Response) => {
     } catch (error: any) {
         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
-}   
+}
+
+export const uploadAvatar = async (req: Request, res: Response) => {
+    try {
+        const { cardId } = req.body;
+        const file = req.file;
+
+        if (!file) {
+            return res.status(400).json({ message: "No file uploaded" });
+        }
+
+        const MAX_SIZE = 2 * 1024 * 1024; // 2MB
+        if (file.size > MAX_SIZE) {
+            return res.status(400).json({ message: "File too large. Max allowed size is 2MB." });
+        }
+
+        const uploadedMedia = await UserMedia.create({
+            cardId,
+            url: `/uploads/${file.filename}`, // ✅ store full path to serve easily
+        });
+
+        return res.status(200).json({
+            message: "Image Uploaded",
+            user: uploadedMedia,
+        });
+    } catch (error: any) {
+        return res.status(500).json({ message: "Internal Server Error", error: error.message });
+    }
+};

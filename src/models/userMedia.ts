@@ -2,7 +2,7 @@ import { Schema, model } from "mongoose";
 // import { IUserMedia } from "../types/interface";
 
 const userMediaSchema: Schema = new Schema({
-    userId: {
+    cardId: {
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
