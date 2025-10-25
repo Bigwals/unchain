@@ -14,6 +14,11 @@ const userSchema: Schema = new Schema<IUser>({
     // token: { type: Number },
     otpVerified: { type: Boolean, default: false },
     otpExpiresAt: { type: Date },
+    affiliateNumber: {
+        type: Schema.Types.ObjectId,
+        ref: "User", // references same model
+        default: null,
+    },
     role: {
         type: String,
         enum: ["admin", "user"],
@@ -24,4 +29,14 @@ const userSchema: Schema = new Schema<IUser>({
     { timestamps: true }
 );
 
+// ✅ Virtual field to get all referred users
+userSchema.virtual("referredUsers", {
+    ref: "User",
+    localField: "_id",
+    foreignField: "affiliateNumber",
+});
+
+// Ensure virtuals appear in JSON responses
+userSchema.set("toJSON", { virtuals: true });
+userSchema.set("toObject", { virtuals: true });
 export const User = mongoose.model<IUser>('User', userSchema);

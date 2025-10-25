@@ -7,7 +7,7 @@ export const generateOtp = async () => {
 export const deleteOtp = async (token: string) => {
     const user = await User.findOne({ token });
     if (user) {
-        // user?.token = null;
+        user.token = "";
         user.otpVerified = true;
         return await user.save();
     }

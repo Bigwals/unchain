@@ -21,6 +21,9 @@ export const Messages = {
     // media
     MEDIA_DELETED: "Media Deleted",
 
+    // plan
+    PLAN_PURCHASED: "Plan Purchased",
+
     // errors
     AUTHORIZATION_TOKEN_MISSINGs: "Authorization token missing or malformed.",
     INTERNAL_SERVER_ERROR: "Something went wrong. Please try again.",

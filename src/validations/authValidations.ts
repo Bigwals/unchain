@@ -7,15 +7,16 @@ export const registerSchema = z.object({
   email: z.string().email("Invalid email format").min(1, "email is required"),
   phoneNumber: z.string().min(1, "phoneNumber is required"),
   planAvailed: z.string().min(1, "plan is required"),
+  affiliateNumber: z.string().optional(),
   password: z.string().min(8, "Password must be at least 8 characters"),
   confirmPassword: z.string().min(8, "Confirm password must be at least 8 characters")
 });
 
 export const loginSchema = z.object({
-    email: z.string().email().min(1, "email is required"),
-    password: z.string().min(1, "password is required"),
+  email: z.string().email().min(1, "email is required"),
+  password: z.string().min(1, "password is required"),
 });
 
 export const verifyOTPSchema = z.object({
-    otp: z.number().min(1, "otp is required")
+  otp: z.number().min(1, "otp is required")
 });

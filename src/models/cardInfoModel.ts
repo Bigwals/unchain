@@ -35,6 +35,7 @@ const cardInfoSchema = new Schema({
         phone: { type: String },
         PaymentLink: { type: String },
         calendar: { type: String }, // corrected spelling from 'clander'
+        position: { type: String },
         buttons: [
             {
                 id: { type: Number },

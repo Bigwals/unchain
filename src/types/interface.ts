@@ -13,6 +13,7 @@ export interface IUser extends Document {
     status: boolean;
     password: string;
     token: string;
+    affiliateNumber?: Types.ObjectId;
     otpVerified: boolean;
     otpExpiresAt: Date;
     role: string;
