@@ -7,7 +7,7 @@ import { createUser } from "../services/authService";
 import bcrypt from "bcrypt";
 import dotenv from "dotenv";
 import { uuid, ZodError } from "zod";
-import { generateToken } from "../utils/jwt";
+import { generateRefreshToken, generateToken, verifyRefreshToken } from "../utils/jwt";
 import { deleteEmailToken, deleteForgotPasswordToken, generateOtp } from "../utils/otp";
 import { sendOtpEmail, sendForgotPasswordEmail } from "../utils/mailer";
 import { randomUUID } from "crypto";
@@ -137,13 +137,15 @@ export const verifyEmail = async (req: Request, res: Response): Promise<any> => 
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
         }
 
-        await deleteEmailToken(token);
-        const tokenGenerate = generateToken({ id: user?.id, email: user?.email });
+        const tokenGenerate = generateToken({ id: user?._id, email: user?.email });
+        const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email });
+        await deleteEmailToken(token, refreshTokenGenerate);
         return res.status(StatusCode.OK).json(
             {
                 message: Messages.EMAIL_VERIFIED_SUCCESS,
                 user: user,
                 token: tokenGenerate,
+                refreshToken: refreshTokenGenerate,
             }
         );
     } catch (error: any) {
@@ -262,13 +264,18 @@ export const login = async (req: Request, res: Response) => {
         }
 
         const token = generateToken({ id: user._id, email: user.email });
-        return res.status(StatusCode.OK).json({ message: Messages.LOGIN_SUCCESS, user, token });
-    } catch (error) {
+        const refreshToken = generateRefreshToken({ id: user?._id, email: user?.email });
+
+        user.refreshToken = refreshToken;
+        await user.save();
+
+        return res.status(StatusCode.OK).json({ message: Messages.LOGIN_SUCCESS, user, token, refreshToken });
+    } catch (error: any) {
         if (error instanceof ZodError) {
             return res.status(StatusCode.BAD_REQUEST).json({
                 message: error.issues.map(e => e.message)
             });
         }
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
 }

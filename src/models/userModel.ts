@@ -12,6 +12,7 @@ const userSchema: Schema = new Schema<IUser>({
     password: { type: String },
     token: { type: String },
     passwordToken: { type: String },
+    refreshToken: { type: String },
     passwordTokenExpiresAt: { type: Date },
     // token: { type: Number },
     otpVerified: { type: Boolean, default: false },

@@ -3,13 +3,10 @@ import { StatusCode } from "../constants/statusCodes";
 import { Messages } from "../constants/responseMessages";
 import { resetPasswordSchema } from "../validations/userValidations";
 import { findUser, findUserAndUpdate } from "../services/userService";
-import { CardInfo } from "../models/cardInfoModel";
-import { SocialMedia } from "../models/socialMediaModel";
-import { Testimonial } from "../models/testimonialModel";
-// import { ISocialMedia, ITestimonials } from "../types/interface";
 import { User } from "../models/userModel";
 import { UserMedia } from "../models/userMedia";
 import bcrypt from "bcrypt";
+import { generateToken, verifyRefreshToken } from "../utils/jwt";
 
 export const resetPassword = async (req: Request, res: Response): Promise<any> => {
     try {
@@ -33,21 +30,6 @@ export const resetPassword = async (req: Request, res: Response): Promise<any> =
     }
 }
 
-// export const getProfile = async (req: Request, res: Response) => {
-//     try {
-//         const id = (req as any).query.id;
-//         // const id = (req as any).user.id;
-//         // return res.json({userId});
-//         const user = await User.findById(id).populate('affiliateNumber');
-//         if (!user) {
-//             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
-//         }
-//         return res.status(StatusCode.OK).json({ message: Messages.USER_PROFILE, user });
-//     } catch (error: any) {
-//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
-//     }
-// }
-
 export const getProfile = async (req: Request, res: Response) => {
     try {
         // const id = (req as any).query.id;
@@ -66,7 +48,7 @@ export const getProfile = async (req: Request, res: Response) => {
                 .status(StatusCode.NOT_FOUND)
                 .json({ message: Messages.NOT_FOUND });
         }
-        
+
         const referredCount = await User.countDocuments({ affiliateNumber: id });
 
         return res.status(StatusCode.OK).json({
@@ -108,5 +90,60 @@ export const uploadAvatar = async (req: Request, res: Response) => {
         });
     } catch (error: any) {
         return res.status(500).json({ message: "Internal Server Error", error: error.message });
+    }
+};
+
+export const refreshAccessToken = async (req: Request, res: Response) => {
+    const { refreshToken } = req.body;
+    if (!refreshToken) return res.status(401).json({ message: 'Missing refresh token' });
+
+    try {
+        verifyRefreshToken(refreshToken);
+        const id = (req as any).user.id;
+        // return res.json({ userId: id });
+        const user = await User.findById(id);
+        // return res.json({ userRefreshToken: user?.refreshToken })
+        if (!user || user.refreshToken != refreshToken) {
+            return res.status(403).json({ message: 'Invalid refresh token' });
+        }
+
+        // issue new access token
+        // const accessToken = jwt.sign({ id: user.id }, ACCESS_TOKEN_SECRET, { expiresIn: '8h' });
+        const tokenGenerate = generateToken({ id: user?.id, email: user?.email });
+
+        // res.json({ token: tokenGenerate });
+        return res.status(StatusCode.OK).json({
+            message: "Access Token Generated",
+            token: tokenGenerate,
+        });
+    } catch (err) {
+        res.status(403).json({ message: 'Invalid or expired refresh token' });
+    }
+};
+
+export const updateProfile = async (req: Request, res: Response) => {
+    try {
+        // const { firstName, lastName } = req.body;
+        const id = (req as any).user.id;
+        // return res.json({ id: id })
+        const updatedUser = await User.findByIdAndUpdate(
+            id,
+            { $set: { ...req.body } },
+            { new: true } // returns updated document
+        );
+
+        if (!updatedUser) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        return res.status(StatusCode.OK).json({
+            message: "Profile updated successfully",
+            user: updatedUser,
+        });
+    } catch (error: any) {
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error: error.message,
+        });
     }
 };

@@ -15,6 +15,7 @@ export interface IUser extends Document {
     token: string;
     passwordToken: string;
     passwordTokenExpiresAt: Date;
+    refreshToken: String;
     affiliateNumber?: Types.ObjectId;
     otpVerified: boolean;
     otpExpiresAt: Date;
