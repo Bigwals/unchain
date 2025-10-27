@@ -4,11 +4,20 @@ export const generateOtp = async () => {
     return Math.floor(100000 + Math.random() * 900000);
 }
 
-export const deleteOtp = async (token: string) => {
+export const deleteEmailToken = async (token: string) => {
     const user = await User.findOne({ token });
     if (user) {
         user.token = "";
         user.otpVerified = true;
+        return await user.save();
+    }
+    return false;
+};
+
+export const deleteForgotPasswordToken = async (passwordToken: string) => {
+    const user = await User.findOne({ passwordToken });
+    if (user) {
+        user.passwordToken = "";
         return await user.save();
     }
     return false;

@@ -8,8 +8,8 @@ import bcrypt from "bcrypt";
 import dotenv from "dotenv";
 import { uuid, ZodError } from "zod";
 import { generateToken } from "../utils/jwt";
-import { deleteOtp, generateOtp } from "../utils/otp";
-import { sendOtpEmail } from "../utils/mailer";
+import { deleteEmailToken, deleteForgotPasswordToken, generateOtp } from "../utils/otp";
+import { sendOtpEmail, sendForgotPasswordEmail } from "../utils/mailer";
 import { randomUUID } from "crypto";
 import axios from "axios";
 import mongoose from "mongoose";
@@ -118,7 +118,6 @@ export const register = async (req: Request, res: Response) => {
     }
 };
 
-
 export const verifyEmail = async (req: Request, res: Response): Promise<any> => {
     try {
         const token = req?.query?.token;
@@ -138,11 +137,49 @@ export const verifyEmail = async (req: Request, res: Response): Promise<any> => 
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
         }
 
-        await deleteOtp(token);
+        await deleteEmailToken(token);
         const tokenGenerate = generateToken({ id: user?.id, email: user?.email });
         return res.status(StatusCode.OK).json(
             {
                 message: Messages.EMAIL_VERIFIED_SUCCESS,
+                user: user,
+                token: tokenGenerate,
+            }
+        );
+    } catch (error: any) {
+        if (error instanceof ZodError) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: error.issues.map(e => e.message)
+            });
+        }
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+    }
+}
+
+export const verifyPasswordToken = async (req: Request, res: Response): Promise<any> => {
+    try {
+        const token = req?.query?.token;
+
+        // if (typeof token !== "string") {
+        //     return res.status(400).json({ message: "Invalid or missing token" });
+        // }
+
+        // return res.json({ token: token });
+        const user = await findUser("passwordToken", token as string);
+
+        if (!user || user?.passwordToken != token) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OTP });
+        }
+
+        if (new Date(user?.passwordTokenExpiresAt).getTime() < Date.now()) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
+        }
+
+        await deleteForgotPasswordToken(token);
+        const tokenGenerate = generateToken({ id: user?.id, email: user?.email });
+        return res.status(StatusCode.OK).json(
+            {
+                message: Messages.FORGOT_PASSWORD_TOKEN,
                 user: user,
                 token: tokenGenerate,
             }
@@ -190,14 +227,14 @@ export const forgotPassword = async (req: Request, res: Response): Promise<any> 
         if (!user)
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
 
-        const token = randomUUID();
-        const otpExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
+        const passwordToken = randomUUID();
+        const passwordTokenExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
 
-        user.token = token;
-        user.otpExpiresAt = otpExpiresAt;
+        user.passwordToken = passwordToken;
+        user.passwordTokenExpiresAt = passwordTokenExpiresAt;
 
         await user.save();
-        await sendOtpEmail(user?.email, user?.firstName, token);
+        await sendForgotPasswordEmail(user?.email, user?.firstName, passwordToken);
 
         return res.status(StatusCode.OK).json({
             message: "Forgot password token has been sent successfully."

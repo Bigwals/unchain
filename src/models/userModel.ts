@@ -11,6 +11,8 @@ const userSchema: Schema = new Schema<IUser>({
     planAvailed: { type: String },
     password: { type: String },
     token: { type: String },
+    passwordToken: { type: String },
+    passwordTokenExpiresAt: { type: Date },
     // token: { type: Number },
     otpVerified: { type: Boolean, default: false },
     otpExpiresAt: { type: Date },

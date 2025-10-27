@@ -11,6 +11,7 @@ export const Messages = {
     INVALID_OTP: 'Invalid Token',
     EXPIRED_OTP: 'Expired otp',
     EMAIL_VERIFIED_SUCCESS: "Email verified success",
+    FORGOT_PASSWORD_TOKEN: "Forgot password verified success",
     ACCOUNT_NOT_VERIFIED: "Account not verified",
     PASSWORD_CHANGED: "Password changed",
 
