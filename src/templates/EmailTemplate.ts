@@ -18,7 +18,7 @@ export const tokenEmailTemplate = (firstName: string, token: string) => {
 };
 
 export const passwordTokenEmailTemplate = (firstName: string, token: string) => {
-  const verifyUrl = `https://unchain3d.bigwalstudio.com/verify-password-token?token=${encodeURIComponent(token)}`;
+  const verifyUrl = `https://unchain3d.bigwalstudio.com/new-password?token=${encodeURIComponent(token)}`;
 
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; background-color: #f9f9f9; text-align: center;">
