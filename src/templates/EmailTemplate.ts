@@ -9,7 +9,7 @@ export const tokenEmailTemplate = (firstName: string, token: string) => {
       <a href="${verifyUrl}" style="display: inline-block; font-size: 16px; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin: 20px 0;">
         https://unchain3d.bigwalstudio.com/verify-email?token=${encodeURIComponent(token)}
       </a>
-      <p style="font-size: 14px; color: #555;">This link will expire in 2 minutes.</p>
+      <p style="font-size: 14px; color: #555;">This link will expire in 20 minutes.</p>
       <p style="font-size: 14px; color: #999;">If you didn’t request this, please ignore this email.</p>
       <hr style="margin: 20px 0;">
       <p style="font-size: 12px; color: #bbb;">&copy; ${new Date().getFullYear()} Unchain3D. All rights reserved.</p>
@@ -28,7 +28,7 @@ export const passwordTokenEmailTemplate = (firstName: string, token: string) => 
       <a href="${verifyUrl}" style="display: inline-block; font-size: 16px; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin: 20px 0;">
           ${verifyUrl}
       </a>
-      <p style="font-size: 14px; color: #555;">This link will expire in 2 minutes.</p>
+      <p style="font-size: 14px; color: #555;">This link will expire in 20 minutes.</p>
       <p style="font-size: 14px; color: #999;">If you didn’t request this, please ignore this email.</p>
       <hr style="margin: 20px 0;">
       <p style="font-size: 12px; color: #bbb;">&copy; ${new Date().getFullYear()} Unchain3D. All rights reserved.</p>

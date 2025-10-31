@@ -53,7 +53,7 @@ export const register = async (req: Request, res: Response) => {
 
         // ✅ Generate token and expiry
         const token = randomUUID();
-        const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000); // 2 minutes
+        const otpExpiresAt = new Date(Date.now() + 20 * 60 * 1000); // 20 minutes
 
         // ✅ Convert affiliateNumber → ObjectId if provided
         const referredBy = affiliateNumber
@@ -205,7 +205,7 @@ export const resendToken = async (req: Request, res: Response) => {
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
 
         const token = randomUUID();
-        const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000); // 2 minutes
+        const otpExpiresAt = new Date(Date.now() + 20 * 60 * 1000); // 20 minutes
 
         user.token = token;
         user.otpExpiresAt = otpExpiresAt;
@@ -230,7 +230,7 @@ export const forgotPassword = async (req: Request, res: Response): Promise<any> 
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
 
         const passwordToken = randomUUID();
-        const passwordTokenExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
+        const passwordTokenExpiresAt = new Date(Date.now() + 20 * 60 * 1000); // 20 minute
 
         user.passwordToken = passwordToken;
         user.passwordTokenExpiresAt = passwordTokenExpiresAt;
