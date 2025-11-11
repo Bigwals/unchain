@@ -1,6 +1,7 @@
 import { Schema } from "inspector/promises";
 import { Plan } from "../models/planModel";
 import mongoose from "mongoose";
+import { User } from "../models/userModel";
 
 export const saveUserPlan = async (
     userId: mongoose.Types.ObjectId,
@@ -24,6 +25,12 @@ export const saveUserPlan = async (
     });
     if (plan)
         return await plan.save();
+    
+    await User.findByIdAndUpdate(
+        { id: userId },
+        { $set: { planAvailed: productPurchased } },
+        { new: true }
+    );
 }
 
 export const updateUserPlan = async (
@@ -43,6 +50,12 @@ export const updateUserPlan = async (
     );
     if (updatedPlan)
         return updatedPlan
+
+    await User.findByIdAndUpdate(
+        { id: userId },
+        { $set: { planAvailed: productPurchased } },
+        { new: true }
+    );
 }
 
 export const cancelUserPlan = async (
@@ -62,4 +75,10 @@ export const cancelUserPlan = async (
     );
     if (cancelledPlan)
         return cancelledPlan
+
+    await User.findByIdAndUpdate(
+        { id: userId },
+        { $set: { planAvailed: "Free" } },
+        { new: true }
+    );
 }
