@@ -4,6 +4,7 @@ import { Messages } from "../constants/responseMessages";
 import dotenv from "dotenv";
 import { ZodError } from "zod";
 import { cancelUserPlan, saveUserPlan, updateUserPlan } from "../services/planService";
+import mongoose from "mongoose";
 
 dotenv.config();
 

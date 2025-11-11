@@ -23,62 +23,74 @@ export const saveUserPlan = async (
         pricePaid,
         date
     });
-    if (plan)
-        return await plan.save();
-    
+
     await User.findByIdAndUpdate(
-        { id: userId },
+        { userId },
         { $set: { planAvailed: productPurchased } },
         { new: true }
     );
+
+    if (plan)
+        return await plan.save();
+
 }
 
 export const updateUserPlan = async (
-    userId: mongoose.Types.ObjectId,
+    userId: mongoose.Types.ObjectId | string,
     productPurchased: string,
     pricePaid: string,
     date: string,
 ) => {
-    const updatedPlan = await Plan.findOneAndUpdate({ userId }, {
-        $set: {
-            productPurchased,
-            pricePaid,
-            date,
+    // Update Plan
+    const updatedPlan = await Plan.findOneAndUpdate(
+        { userId },
+        {
+            $set: { productPurchased, pricePaid, date },
         },
-    },
-        { new: true },
+        { new: true }
     );
-    if (updatedPlan)
-        return updatedPlan
 
+    if (!updatedPlan) {
+        throw new Error("Plan not found for this user");
+    }
+
+    // Update User's planAvailed field
     await User.findByIdAndUpdate(
-        { id: userId },
+        userId, // pass the ID directly
         { $set: { planAvailed: productPurchased } },
         { new: true }
     );
-}
+
+    return updatedPlan;
+};
 
 export const cancelUserPlan = async (
-    userId: mongoose.Types.ObjectId,
-    // productPurchased: string,
-    // pricePaid: string,
+    userId: mongoose.Types.ObjectId | string,
     date: string,
 ) => {
-    const cancelledPlan = await Plan.findOneAndUpdate({ userId }, {
-        $set: {
-            productPurchased: "Free",
-            pricePaid: "$0",
-            date,
+    // Update the Plan document to "Free"
+    const cancelledPlan = await Plan.findOneAndUpdate(
+        { userId },
+        {
+            $set: {
+                productPurchased: "Free",
+                pricePaid: "$0",
+                date,
+            },
         },
-    },
-        { new: true },
+        { new: true }
     );
-    if (cancelledPlan)
-        return cancelledPlan
 
+    if (!cancelledPlan) {
+        throw new Error("Plan not found for this user");
+    }
+
+    // Update the User's planAvailed field to "Free"
     await User.findByIdAndUpdate(
-        { id: userId },
+        userId, // pass the ID directly
         { $set: { planAvailed: "Free" } },
         { new: true }
     );
-}
+
+    return cancelledPlan;
+};
