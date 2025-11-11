@@ -24,6 +24,8 @@ export const Messages = {
 
     // plan
     PLAN_PURCHASED: "Plan Purchased",
+    PLAN_UPDATED: "Plan Updated",
+    PLAN_CANCELLED: "Plan Cancelled",
 
     // errors
     AUTHORIZATION_TOKEN_MISSINGs: "Authorization token missing or malformed.",

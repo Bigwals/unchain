@@ -91,6 +91,8 @@ export const register = async (req: Request, res: Response) => {
         // ✅ Send payload to webhook
         try {
             await axios.post(
+                // https://services.leadconnectorhq.com/hooks/pw4d3Z7hRkBrsgupzH6i/webhook-trigger/5e5da99a-b901-4da8-a399-71c9e3344710
+
                 "https://services.leadconnectorhq.com/hooks/pw4d3Z7hRkBrsgupzH6i/webhook-trigger/5e5da99a-b901-4da8-a399-71c9e3344710",
                 payload,
                 { headers: { "Content-Type": "application/json" } }

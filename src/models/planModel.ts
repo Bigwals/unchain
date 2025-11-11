@@ -1,6 +1,10 @@
 import mongoose, { Schema } from 'mongoose';
 
 const planSchema: Schema = new Schema({
+    userId: {
+        type: Schema.Types.ObjectId,
+        ref: "User"
+    },
     name: { type: String },
     email: { type: String },
     phone: { type: String },

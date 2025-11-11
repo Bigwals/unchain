@@ -16,6 +16,10 @@ const cardInfoSchema = new Schema({
         type: String,
         default: "active"
     },
+    
+    type: {
+        type: String,
+    },
 
     // ✅ yourInformation
     // yourInformation: {
