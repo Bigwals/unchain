@@ -42,20 +42,20 @@ export const updateUserPlan = async (
     date: string,
 ) => {
     // Update Plan
-    const updatedPlan = await Plan.findOneAndUpdate(
-        { userId },
-        {
-            $set: { productPurchased, pricePaid, date },
-        },
-        { new: true }
-    );
+    // const updatedPlan = await Plan.findOneAndUpdate(
+    //     { userId },
+    //     {
+    //         $set: { productPurchased, pricePaid, date },
+    //     },
+    //     { new: true }
+    // );
 
-    if (!updatedPlan) {
-        throw new Error("Plan not found for this user");
-    }
+    // if (!updatedPlan) {
+    //     throw new Error("Plan not found for this user");
+    // }
 
     // Update User's planAvailed field
-    await User.findByIdAndUpdate(
+    const updatedPlan = await User.findByIdAndUpdate(
         userId, // pass the ID directly
         { $set: { planAvailed: productPurchased } },
         { new: true }
@@ -69,24 +69,24 @@ export const cancelUserPlan = async (
     date: string,
 ) => {
     // Update the Plan document to "Free"
-    const cancelledPlan = await Plan.findOneAndUpdate(
-        { userId },
-        {
-            $set: {
-                productPurchased: "Free",
-                pricePaid: "$0",
-                date,
-            },
-        },
-        { new: true }
-    );
+    // const cancelledPlan = await Plan.findOneAndUpdate(
+    //     { userId },
+    //     {
+    //         $set: {
+    //             productPurchased: "Free",
+    //             pricePaid: "$0",
+    //             date,
+    //         },
+    //     },
+    //     { new: true }
+    // );
 
-    if (!cancelledPlan) {
-        throw new Error("Plan not found for this user");
-    }
+    // if (!cancelledPlan) {
+    //     throw new Error("Plan not found for this user");
+    // }
 
     // Update the User's planAvailed field to "Free"
-    await User.findByIdAndUpdate(
+    const cancelledPlan = await User.findByIdAndUpdate(
         userId, // pass the ID directly
         { $set: { planAvailed: "Free" } },
         { new: true }
