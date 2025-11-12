@@ -32,9 +32,11 @@ export const purchasePlan = async (req: Request, res: Response) => {
 export const updatePlan = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
-        const { productPurchased, pricePaid, date } = req.body;
+        // const { productPurchased, pricePaid, date } = req.body;
+        const { productPurchased } = req.body;
 
-        const plan = await updateUserPlan(userId, productPurchased, pricePaid, date);
+        // const plan = await updateUserPlan(userId, productPurchased, pricePaid, date);
+        const plan = await updateUserPlan(userId, productPurchased);
         if (!plan)
             return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong, while updating plan ", plan: plan });
 
@@ -55,7 +57,8 @@ export const cancelPlan = async (req: Request, res: Response) => {
         const userId = (req as any).user.id;
         const { date } = req.body;
 
-        const plan = await cancelUserPlan(userId, date);
+        // const plan = await cancelUserPlan(userId, date);
+        const plan = await cancelUserPlan(userId);
         // const plan = await updateUserPlan(userId, productPurchased, pricePaid, date);
         if (!plan)
             return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong, while cancelling plan ", plan: plan });

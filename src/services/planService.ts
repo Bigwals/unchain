@@ -38,8 +38,8 @@ export const saveUserPlan = async (
 export const updateUserPlan = async (
     userId: mongoose.Types.ObjectId | string,
     productPurchased: string,
-    pricePaid: string,
-    date: string,
+    // pricePaid: string,
+    // date: string,
 ) => {
     // Update Plan
     // const updatedPlan = await Plan.findOneAndUpdate(
@@ -66,7 +66,7 @@ export const updateUserPlan = async (
 
 export const cancelUserPlan = async (
     userId: mongoose.Types.ObjectId | string,
-    date: string,
+    // date: string,
 ) => {
     // Update the Plan document to "Free"
     // const cancelledPlan = await Plan.findOneAndUpdate(
