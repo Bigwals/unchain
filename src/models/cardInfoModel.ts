@@ -1,7 +1,6 @@
 // cardInfo.ts
 import { Schema, model } from "mongoose";
 // import { ICardInfo } from "../types/interface";
-import { optional } from "zod";
 
 const cardInfoSchema = new Schema({
     userId: {
@@ -61,6 +60,7 @@ const cardInfoSchema = new Schema({
     // ✅ style and colors
     styleAndColor: {
         position: { type: String },
+        fontFamily: { type: String },
         headingColor: { type: String },
         sectionHeadingColor: { type: String },
         paragraphColor: { type: String },
