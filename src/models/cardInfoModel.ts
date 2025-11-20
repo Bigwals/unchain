@@ -66,7 +66,7 @@ const cardInfoSchema = new Schema({
         paragraphColor: { type: String },
         buttonColor: { type: String },
         buttonBackground: { type: String },
-        sectionBgColor: { type: String },
+        sectionBackgroundColor: { type: String },
         iconColor: { type: String },
         iconBgColor: { type: String },
         mainHeadingColor: { type: String }
