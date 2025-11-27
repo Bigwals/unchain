@@ -49,7 +49,6 @@ const cardInfoSchema = new Schema({
         ],
     },
 
-
     // ✅ clientServices
     clientServices: {
         position: { type: String },
@@ -59,20 +58,27 @@ const cardInfoSchema = new Schema({
 
     // ✅ style and colors
     styleAndColor: {
+        // sectionHeadingColor: { type: String },
+        // paragraphColor: { type: String },
+        // headingColor: { type: String },
         position: { type: String },
         fontFamily: { type: String },
-        headingColor: { type: String },
-        sectionHeadingColor: { type: String },
-        paragraphColor: { type: String },
-        buttonColor: { type: String },
-        buttonBackground: { type: String },
+        eachSectionHeadingColor: { type: String },
+        eachSectionTitleColor: { type: String },
+        allParagraphWordingColor: { type: String },
+        buttonWordingColor: { type: String },
+        allButtonsBackgroundColor: { type: String },
         sectionBackgroundColor: { type: String },
-        iconColor: { type: String },
+        iconSectionButtonWording: { type: String },
         iconBackgroundColor: { type: String },
-        backgroundColor: { type: String },
-        mainHeadingColor: { type: String }
+        entireCardColor: { type: String },
+        titleColor: { type: String }
+        // buttonColor: { type: String },
+        // buttonBackground: { type: String },
+        // backgroundColor: { type: String },
+        // mainHeadingColor: { type: String }
     },
-
+// 
     // ✅ SEO section
     seo: {
         position: { type: String },
