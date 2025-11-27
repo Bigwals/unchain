@@ -72,7 +72,7 @@ const cardInfoSchema = new Schema({
         iconSectionButtonWording: { type: String },
         iconBackgroundColor: { type: String },
         entireCardColor: { type: String },
-        titleColor: { type: String }
+        mainTitleColor: { type: String }
         // buttonColor: { type: String },
         // buttonBackground: { type: String },
         // backgroundColor: { type: String },
