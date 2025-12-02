@@ -6,7 +6,8 @@ import { StatusCode } from "../constants/statusCodes";
 import { Messages } from "../constants/responseMessages";
 import { userCards } from "../queries";
 import {
-    createCardInfo, getCardDetailsById, findCardById
+    createCardInfo, getCardDetailsById, findCardById,
+    getFreeCardDetailsById
 } from "../services/cardService";
 import { UploadMedia } from "../models/uploadMediaModel";
 import { SocialMedia } from "../models/socialMediaModel";
@@ -265,54 +266,117 @@ export const getSingleCard = async (req: Request, res: Response) => {
     }
 }
 
+// old
+// export const viewCard = async (req: Request, res: Response) => {
+//     try {
+//         const cardId = req.query.id as string;
+//         const id = req.query.userId;
+
+//         if (!cardId) {
+//             return res.status(StatusCode.BAD_REQUEST).json({ message: "Card ID is required" });
+//         }
+//         const user = await User.findById(id);
+//         return res.json({ user })
+//         let card;
+//         if (user?.planAvailed == 'Reach Free' || user?.planAvailed == 'free')
+//             card = await getFreeCardDetailsById(cardId);
+//         else
+//             card = await getCardDetailsById(cardId);
+//         if (!card) {
+//             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+//         }
+
+//         // 🪵 Debug logs
+//         console.log("Decoded userId:", id);
+//         // console.log("Card userId:", card?.userId.toString());
+//         console.log("Card status:", card.status);
+
+//         // If card inactive → only owner can view it
+//         if (id) {
+//             if (!user) {
+//                 return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+//             }
+
+//             return res.status(StatusCode.OK).json({
+//                 message: Messages.USER_CARD_FETCHED,
+//                 card,
+//             });
+//         } else {
+//             if (card.status === 'inactive') {
+//                 return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+//             }
+
+//             return res.status(StatusCode.OK).json({
+//                 message: Messages.USER_CARD_FETCHED,
+//                 card,
+//             });
+//         }
+
+//     } catch (error: any) {
+//         console.error("Error in viewCard:", error);
+//         return res
+//             .status(StatusCode.INTERNAL_SERVER_ERROR)
+//             .json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+//     }
+// };
+
 // new
 export const viewCard = async (req: Request, res: Response) => {
     try {
         const cardId = req.query.id as string;
-        const id = req.query.userId;
+        const userId = req.query.userId as string | undefined;
 
         if (!cardId) {
             return res.status(StatusCode.BAD_REQUEST).json({ message: "Card ID is required" });
         }
 
-        // Get card details
-        const card = await getCardDetailsById(cardId);
+        // Fetch user if userId is provided
+        let user = null;
+        if (userId) {
+            user = await User.findById(userId);
+            if (!user) {
+                return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+            }
+        }
+
+        // return res.json({ user });
+        // Get correct card based on user’s plan
+        let card;
+        if (user && (user.planAvailed === "Reach FREE" || user.planAvailed === "Reach Free")) {
+            card = await getFreeCardDetailsById(cardId);
+        } else {
+            card = await getCardDetailsById(cardId);
+        }
+
         if (!card) {
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
         }
 
-        // 🪵 Debug logs
-        console.log("Decoded userId:", id);
-        // console.log("Card userId:", card?.userId.toString());
+        console.log("UserId:", userId);
         console.log("Card status:", card.status);
 
-        // If card inactive → only owner can view it
-        if (id) {
-            const user = await User.findById(id);
-            if (!user) {
-                return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
-            }
-
-            return res.status(StatusCode.OK).json({
-                message: Messages.USER_CARD_FETCHED,
-                card,
-            });
-        } else {
-            if (card.status === 'inactive') {
-                return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
-            }
-
-            return res.status(StatusCode.OK).json({
-                message: Messages.USER_CARD_FETCHED,
-                card,
-            });
+        // If no user looking & card inactive → BLOCK
+        if (!userId && card.status === "inactive") {
+            return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
         }
+
+        // If user is logged-in but NOT owner and card inactive → BLOCK  
+        if (userId && card.status === "inactive" && userId !== String(card.userId)) {
+            return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+        }
+
+        // Otherwise, return the card
+        return res.status(StatusCode.OK).json({
+            message: Messages.USER_CARD_FETCHED,
+            card,
+        });
 
     } catch (error: any) {
         console.error("Error in viewCard:", error);
-        return res
-            .status(StatusCode.INTERNAL_SERVER_ERROR)
-            .json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+            message: Messages.INTERNAL_SERVER_ERROR,
+            error: error.message,
+        });
     }
 };
 

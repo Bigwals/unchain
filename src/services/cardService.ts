@@ -191,3 +191,16 @@ export const getCardDetailsById = async (id: string) => {
         .populate("mediaicons")
         .populate("uploadMedia");
 }
+
+export const getFreeCardDetailsById = async (id: string) => {
+    return await CardInfo.findById(id)
+        .populate("socialMedia")
+        // .populate("testimonials")
+        // .populate("gallery")
+        // .populate("accordion")
+        // .populate("jobs")
+        // .populate("aboutSections")
+        // .populate("reviews")
+        .populate("mediaicons")
+        .populate("uploadMedia");
+}

@@ -45,6 +45,7 @@ const cardInfoSchema = new Schema({
                 name: { type: String },
                 link: { type: String }, 
                 type: { type: String },
+                actionType: { type: String },
             },
         ],
     },

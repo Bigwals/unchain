@@ -24,6 +24,7 @@ const testimonialSchema = new Schema({
         preparationLink: { type: String },
         downloadLink: { type: String },
         takeExamLink: { type: String },
+        examProcess: { type: String },
     }],
     isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
