@@ -463,7 +463,6 @@ export const deleteCard = async (req: Request, res: Response) => {
         };
         await deleteFiles(uploadsDir);
 
-        // ✅ Finally delete the card itself
         await CardInfo.findByIdAndDelete(cardId);
 
         return res.status(StatusCode.OK).json({
