@@ -60,7 +60,8 @@ export const createCard = async (req: Request, res: Response) => {
         if (jobs) await Job.create({ ...jobs, cardId: card._id });
         if (testimonials) await Testimonial.create({ ...testimonials, cardId: card._id });
         if (review) await Review.create({ ...review, cardId: card._id });
-        if (mediaIcon?.length) await MediaIcon.insertMany(mediaIcon.map((m: any) => ({ ...m, cardId: card._id })));
+        if (mediaIcon) await MediaIcon.create({ ...mediaIcon, cardId: card._id });
+        // if (mediaIcon?.length) await MediaIcon.insertMany(mediaIcon.map((m: any) => ({ ...m, cardId: card._id })));
         if (socialMedia?.length) await SocialMedia.insertMany(socialMedia.map((s: any) => ({ ...s, cardId: card._id })));
         if (uploadMedia) await UploadMedia.create({ ...uploadMedia, cardId: card._id });
 
