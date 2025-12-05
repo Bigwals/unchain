@@ -12,7 +12,8 @@ export const userCards = async (userId: ObjectId) => {
         .populate("aboutSections")
         .populate("reviews")
         .populate("mediaicons")
-        .populate("uploadMedia");
+        .populate("uploadMedia")
+        .lean();
 
     return cards;
 };

@@ -189,12 +189,14 @@ export const getCardDetailsById = async (id: string) => {
         .populate("aboutSections")
         .populate("reviews")
         .populate("mediaicons")
-        .populate("uploadMedia");
+        .populate("uploadMedia")
+        .lean();;
 }
 
 export const getFreeCardDetailsById = async (id: string) => {
     return await CardInfo.findById(id)
         .populate("socialMedia")
         .populate("mediaicons")
-        .populate("uploadMedia");
+        .populate("uploadMedia")
+        .lean();;
 }

@@ -6,12 +6,18 @@ const socialMediaSchema: Schema = new Schema({
         type: Schema.Types.ObjectId,
         ref: "CardInfo"
     },
+
     position: { type: String },
-    id: { type: String }, // from payload
-    title: { type: String },
-    url: { type: String },
-    icon: { type: String },     // optional
-    isDeleted: { type: Boolean, default: false }
+
+    items: [{
+        position: { type: String },
+        id: { type: String }, // from payload
+        title: { type: String },
+        url: { type: String },
+        icon: { type: String },     // optional
+        isDeleted: { type: Boolean, default: false }
+    }],
+
 },
     { timestamps: true }
 );
