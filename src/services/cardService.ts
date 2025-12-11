@@ -190,7 +190,7 @@ export const getCardDetailsById = async (id: string) => {
         .populate("reviews")
         .populate("mediaicons")
         .populate("uploadMedia")
-        .lean();;
+        .lean();
 }
 
 export const getFreeCardDetailsById = async (id: string) => {
@@ -198,5 +198,5 @@ export const getFreeCardDetailsById = async (id: string) => {
         .populate("socialMedia")
         .populate("mediaicons")
         .populate("uploadMedia")
-        .lean();;
+        .lean();
 }

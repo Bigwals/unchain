@@ -7,11 +7,19 @@ const socialMediaSchema: Schema = new Schema({
         ref: "CardInfo"
     },
     position: { type: String },
-    id: { type: String }, // from payload
-    title: { type: String },
-    url: { type: String },
-    icon: { type: String },     // optional
-    isDeleted: { type: Boolean, default: false }
+    // id: { type: String }, // from payload
+    // title: { type: String },
+    // url: { type: String },
+    // icon: { type: String },     // optional
+    // isDeleted: { type: Boolean, default: false }
+
+    items: [{
+        id: { type: String }, // add this
+        position: { type: String },
+        name: { type: String },
+        link: { type: String },
+        iconComponent: { type: String }
+    }],
 },
     { timestamps: true }
 );
