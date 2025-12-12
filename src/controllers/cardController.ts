@@ -92,6 +92,7 @@ interface UpdateCardRequest extends Request {
         mediaIcon?: any[];
         socialMedia?: any[];
         status?: string;
+        type?: string;
         cardName?: string;
     };
 }
@@ -116,6 +117,7 @@ export const updateCard = async (req: UpdateCardRequest, res: Response) => {
             uploadMedia,
             status,
             cardName,
+            type,
             // cardId,
         } = req.body;
 
@@ -126,6 +128,7 @@ export const updateCard = async (req: UpdateCardRequest, res: Response) => {
         if (styleAndColor) cardUpdates.styleAndColor = styleAndColor;
         if (seo) cardUpdates.seo = seo;
         if (status) cardUpdates.status = status;
+        if (type) cardUpdates.type = type;
         if (cardName) cardUpdates.cardName = cardName;
 
         // ✅ Update main card document (only sent fields)
@@ -167,22 +170,24 @@ export const updateCard = async (req: UpdateCardRequest, res: Response) => {
         await upsert(Job, { cardId }, jobs);
         await upsert(Testimonial, { cardId }, testimonials);
         await upsert(Review, { cardId }, review);
+        await upsert(MediaIcon, { cardId }, mediaIcon);
+        await upsert(SocialMedia, { cardId }, socialMedia);
         await upsert(UploadMedia, { cardId }, uploadMedia);
 
         // ✅ Replace array models only if included
-        if (Array.isArray(mediaIcon)) {
-            await MediaIcon.deleteMany({ cardId });
-            if (mediaIcon.length > 0) {
-                await MediaIcon.insertMany(mediaIcon.map((m) => ({ ...m, cardId })));
-            }
-        }
+        // if (Array.isArray(mediaIcon)) {
+        //     await MediaIcon.deleteMany({ cardId });
+        //     if (mediaIcon.length > 0) {
+        //         await MediaIcon.insertMany(mediaIcon.map((m) => ({ ...m, cardId })));
+        //     }
+        // }
 
-        if (Array.isArray(socialMedia)) {
-            await SocialMedia.deleteMany({ cardId });
-            if (socialMedia.length > 0) {
-                await SocialMedia.insertMany(socialMedia.map((s) => ({ ...s, cardId })));
-            }
-        }
+        // if (Array.isArray(socialMedia)) {
+        //     await SocialMedia.deleteMany({ cardId });
+        //     if (socialMedia.length > 0) {
+        //         await SocialMedia.insertMany(socialMedia.map((s) => ({ ...s, cardId })));
+        //     }
+        // }
 
         res.status(200).json({
             success: true,
@@ -524,16 +529,16 @@ export const deleteCard = async (req: Request, res: Response) => {
         ]);
 
         // ✅ Optionally delete uploaded files (if stored locally)
-        const uploadsDir = path.join(__dirname, "../../uploads");
-        const deleteFiles = async (dir: string) => {
-            if (fs.existsSync(dir)) {
-                fs.readdirSync(dir).forEach(file => {
-                    const filePath = path.join(dir, file);
-                    fs.unlinkSync(filePath);
-                });
-            }
-        };
-        await deleteFiles(uploadsDir);
+        // const uploadsDir = path.join(__dirname, "../../uploads");
+        // const deleteFiles = async (dir: string) => {
+        //     if (fs.existsSync(dir)) {
+        //         fs.readdirSync(dir).forEach(file => {
+        //             const filePath = path.join(dir, file);
+        //             fs.unlinkSync(filePath);
+        //         });
+        //     }
+        // };
+        // await deleteFiles(uploadsDir);
 
         // ✅ Finally delete the card itself
         await CardInfo.findByIdAndDelete(cardId);
