@@ -7,6 +7,7 @@ import { User } from "../models/userModel";
 import { UserMedia } from "../models/userMedia";
 import bcrypt from "bcrypt";
 import { generateToken, verifyRefreshToken } from "../utils/jwt";
+import { CardInfo } from "../models/cardInfoModel";
 
 export const resetPassword = async (req: Request, res: Response): Promise<any> => {
     try {
@@ -147,3 +148,5 @@ export const updateProfile = async (req: Request, res: Response) => {
         });
     }
 };
+
+// Admin

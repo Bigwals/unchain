@@ -265,8 +265,8 @@ export const login = async (req: Request, res: Response) => {
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.ACCOUNT_NOT_VERIFIED })
         }
 
-        const token = generateToken({ id: user._id, email: user.email });
-        const refreshToken = generateRefreshToken({ id: user?._id, email: user?.email });
+        const token = generateToken({ id: user._id, email: user.email, role: user.role });
+        const refreshToken = generateRefreshToken({ id: user?._id, email: user?.email, role: user.role });
 
         user.refreshToken = refreshToken;
         await user.save();

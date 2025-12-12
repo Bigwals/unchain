@@ -39,7 +39,14 @@ userSchema.virtual("referredUsers", {
     foreignField: "affiliateNumber",
 });
 
+userSchema.virtual("media", {
+    ref: "UserMedia",
+    localField: "_id",
+    foreignField: "userId",
+});
+
 // Ensure virtuals appear in JSON responses
 userSchema.set("toJSON", { virtuals: true });
 userSchema.set("toObject", { virtuals: true });
+
 export const User = mongoose.model<IUser>('User', userSchema);

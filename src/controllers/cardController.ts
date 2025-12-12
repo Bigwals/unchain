@@ -580,3 +580,41 @@ export const deleteMedia = async (req: Request, res: Response) => {
     }
 }
 
+// Admin
+
+export const getAllUsersCards = async (req: Request, res: Response) => {
+    try {
+        // Fetch users with selected fields
+        const cards = await CardInfo.find()
+            .select("cardName createdAt status type").populate({ path: "userId", select: "firstName lastName planAvailed" });
+
+        // For each user, count their cards
+        return res.status(200).json({
+            success: true,
+            cards,
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
+
+export const getUserSingleCard = async (req: Request, res: Response) => {
+    try {
+
+        const userId = (req as any).params.id;
+        // Fetch users with selected fields
+        const cards = await CardInfo.find({ userId: userId }).select("cardName createdAt status type").populate({ path: "userId", select: "firstName lastName planAvailed" });
+
+        // For each user, count their cards
+        return res.status(200).json({
+            success: true,
+            cards,
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+};
