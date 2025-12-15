@@ -1,6 +1,6 @@
 import express from "express";
 import {
-    getAllUsersCards, getUserSingleCard, getAllUsers, getAllUsersCount
+    getAllUsersCards, getUserSingleCard, getAllUsers, getAllUsersCount, updateCardSeo
 } from "../controllers/adminController";
 import { authenticate } from "../middlewares/authMiddleware";
 import { upload } from "../middlewares/uploads";
@@ -18,6 +18,11 @@ router.get("/get-all-users-count", authenticate, authorizeAdmin, getAllUsersCoun
 // user
 router.get("/get-all-users-cards", authenticate, authorizeAdmin, getAllUsersCards);
 router.get("/get-user-single-card", authenticate, authorizeAdmin, getUserSingleCard);
+
+router.put(
+    "/add-seo-tags/:cardId",
+    authenticate, authorizeAdmin, updateCardSeo
+);
 
 // router.delete("/delete-mediagroup")
 export default router;

@@ -174,21 +174,6 @@ export const updateCard = async (req: UpdateCardRequest, res: Response) => {
         await upsert(SocialMedia, { cardId }, socialMedia);
         await upsert(UploadMedia, { cardId }, uploadMedia);
 
-        // ✅ Replace array models only if included
-        // if (Array.isArray(mediaIcon)) {
-        //     await MediaIcon.deleteMany({ cardId });
-        //     if (mediaIcon.length > 0) {
-        //         await MediaIcon.insertMany(mediaIcon.map((m) => ({ ...m, cardId })));
-        //     }
-        // }
-
-        // if (Array.isArray(socialMedia)) {
-        //     await SocialMedia.deleteMany({ cardId });
-        //     if (socialMedia.length > 0) {
-        //         await SocialMedia.insertMany(socialMedia.map((s) => ({ ...s, cardId })));
-        //     }
-        // }
-
         res.status(200).json({
             success: true,
             message: "Card updated successfully",

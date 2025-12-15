@@ -21,6 +21,7 @@ import { Review } from "../models/reviewModel";
 import { MediaIcon } from "../models/mediaIconModel";
 import { verifyToken } from "../utils/jwt";
 import { User } from "../models/userModel";
+import { Seo } from "../models/seoModel";
 
 // Admin
 export const getAllUsersCards = async (req: Request, res: Response) => {
@@ -116,5 +117,50 @@ export const getAllUsersCount = async (req: Request, res: Response) => {
     } catch (err) {
         console.error(err);
         return res.status(500).json({ message: "Server error" });
+    }
+};
+
+interface UpdateSeoRequest extends Request {
+    params: {
+        cardId: string;
+    };
+    body: {
+        seoJson: any;
+    };
+}
+
+export const updateCardSeo = async (req: UpdateSeoRequest, res: Response) => {
+    try {
+        const { cardId } = req.params;
+        const { seoJson } = req.body;
+
+        if (!seoJson) {
+            return res.status(400).json({
+                success: false,
+                message: "seoJson is required",
+            });
+        }
+
+        const seo = await Seo.findOneAndUpdate(
+            { cardId },
+            { seoJson },
+            {
+                new: true,
+                upsert: true, // ✅ create if not exists
+                runValidators: true,
+            }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "SEO updated successfully",
+            seo,
+        });
+    } catch (error: any) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: error.message || "Something went wrong",
+        });
     }
 };
