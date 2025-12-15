@@ -28,7 +28,15 @@ export const getAllUsersCards = async (req: Request, res: Response) => {
     try {
         // Fetch users with selected fields
         const cards = await CardInfo.find()
-            .select("cardName createdAt status type").populate({ path: "userId", select: "firstName lastName planAvailed" });
+            .select("cardName createdAt status type")
+            .populate({
+                path: "userId",
+                select: "firstName lastName planAvailed"
+            })
+            .populate({
+                path: "seoData",
+                select: "seoJson",
+            });
 
         // For each user, count their cards
         return res.status(200).json({
@@ -47,7 +55,13 @@ export const getUserSingleCard = async (req: Request, res: Response) => {
 
         const userId = (req as any).params.id;
         // Fetch users with selected fields
-        const cards = await CardInfo.find({ userId: userId }).select("cardName createdAt status type").populate({ path: "userId", select: "firstName lastName planAvailed" });
+        const cards = await CardInfo.find({ userId: userId })
+            .select("cardName createdAt status type")
+            .populate({ path: "userId", select: "firstName lastName planAvailed" })
+            .populate({
+                path: "seoData",
+                select: "seoJson",
+            });
 
         // For each user, count their cards
         return res.status(200).json({

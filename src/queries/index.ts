@@ -13,6 +13,7 @@ export const userCards = async (userId: ObjectId) => {
         .populate("reviews")
         .populate("mediaicons")
         .populate("uploadMedia")
+        .populate("seoData")
         .lean();
 
     return cards;

@@ -15,7 +15,7 @@ const cardInfoSchema = new Schema({
         type: String,
         default: "active"
     },
-    
+
     type: {
         type: String,
     },
@@ -33,7 +33,7 @@ const cardInfoSchema = new Schema({
             {
                 id: { type: Number },
                 name: { type: String },
-                link: { type: String }, 
+                link: { type: String },
                 type: { type: String },
                 actionType: { type: String },
             },
@@ -62,7 +62,7 @@ const cardInfoSchema = new Schema({
         entireCardColor: { type: String },
         mainTitleColor: { type: String }
     },
-// 
+    // 
     // ✅ SEO section
     seo: {
         position: { type: String },
@@ -123,15 +123,22 @@ cardInfoSchema.virtual("jobs", {
 });
 
 cardInfoSchema.virtual("reviews", {
-  ref: "Review", // ✅ should reference Review model, not Job
-  localField: "_id",
-  foreignField: "cardId"
+    ref: "Review", // ✅ should reference Review model, not Job
+    localField: "_id",
+    foreignField: "cardId"
 });
 
 cardInfoSchema.virtual("mediaicons", {
-  ref: "MediaIcon", // ✅ should reference Review model, not Job
-  localField: "_id",
-  foreignField: "cardId"
+    ref: "MediaIcon",
+    localField: "_id",
+    foreignField: "cardId"
+});
+
+cardInfoSchema.virtual("seoData", {
+    ref: "Seo",
+    localField: "_id",
+    foreignField: "cardId",
+    justOne: true,
 });
 
 export const CardInfo = model("CardInfo", cardInfoSchema);
