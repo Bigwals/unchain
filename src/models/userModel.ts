@@ -37,10 +37,17 @@ userSchema.virtual("referredUsers", {
     ref: "User",
     localField: "_id",
     foreignField: "affiliateNumber",
+    justOne: false,
 });
 
 userSchema.virtual("media", {
     ref: "UserMedia",
+    localField: "_id",
+    foreignField: "userId",
+});
+
+userSchema.virtual("cards", {
+    ref: "CardInfo",
     localField: "_id",
     foreignField: "userId",
 });

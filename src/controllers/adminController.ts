@@ -22,6 +22,8 @@ import { MediaIcon } from "../models/mediaIconModel";
 import { verifyToken } from "../utils/jwt";
 import { User } from "../models/userModel";
 import { Seo } from "../models/seoModel";
+import { error } from "console";
+import mongoose from "mongoose";
 
 // Admin
 export const getAllUsersCards = async (req: Request, res: Response) => {
@@ -50,6 +52,334 @@ export const getAllUsersCards = async (req: Request, res: Response) => {
     }
 };
 
+// export const getAllUsersWithAffiliate = async (req: Request, res: Response) => {
+//     try {
+//         const users = await User.aggregate([
+//             {
+//                 $match: {
+//                     affiliateNumber: { $ne: null } // users who are linked in system
+//                 }
+//             },
+//             {
+//                 $lookup: {
+//                     from: "users",
+//                     localField: "_id",
+//                     foreignField: "affiliateNumber",
+//                     as: "affiliates"
+//                 }
+//             },
+//             // 2️⃣ Parent cards count
+//             {
+//                 $lookup: {
+//                     from: "cards",
+//                     localField: "_id",
+//                     foreignField: "userId",
+//                     as: "parentCards"
+//                 }
+//             },
+//             {
+//                 $addFields: {
+//                     affiliateCount: { $size: "$affiliates" }
+//                 }
+//             },
+//             {
+//                 $match: {
+//                     affiliateCount: { $gt: 0 }
+//                 }
+//             },
+
+//             {
+//                 $project: {
+//                     firstName: 1,
+//                     lastName: 1,
+//                     affiliateCount: 1,
+//                     parentCardCount: { $size: "$parentCards" },
+//                     affiliateCardCount: { $size: "$affiliateCards" }
+//                 }
+//             }
+//         ]);
+
+//         return res.status(200).json({
+//             success: true,
+//             users
+//         });
+
+//     } catch (error: any) {
+//         console.error(error);
+//         res.status(500).json({
+//             success: false,
+//             message: error.message || "Server Error",
+//         });
+//     }
+// }
+// old
+export const getAllUsersWithAffiliate = async (req: Request, res: Response) => {
+    try {
+        const users = await User.aggregate([
+            // 1️⃣ Find affiliates (children)
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "_id",
+                    foreignField: "affiliateNumber",
+                    as: "affiliates"
+                }
+            },
+
+            // 2️⃣ Keep only parents
+            {
+                $addFields: {
+                    affiliateCount: { $size: "$affiliates" }
+                }
+            },
+            {
+                $match: {
+                    affiliateCount: { $gt: 0 }
+                }
+            },
+
+            // 3️⃣ Parent cards count
+            {
+                $lookup: {
+                    from: "cards",
+                    localField: "_id",
+                    foreignField: "userId",
+                    as: "parentCards"
+                }
+            },
+
+            // 4️⃣ Affiliate cards count
+            {
+                $lookup: {
+                    from: "cards",
+                    let: { affiliateIds: "$affiliates._id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $in: ["$userId", "$$affiliateIds"]
+                                }
+                            }
+                        }
+                    ],
+                    as: "affiliateCards"
+                }
+            },
+
+            // 5️⃣ Final shape
+            {
+                $project: {
+                    firstName: 1,
+                    lastName: 1,
+                    email: 1,
+                    status: 1,
+                    planAvailed: 1,
+                    phoneNumber: 1,
+                    // affiliateCount: 1,
+                    CardCount: { $size: "$parentCards" },
+                    // affiliateCardCount: { $size: "$affiliateCards" }
+                }
+            }
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            users
+        });
+
+    } catch (error: any) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Server Error"
+        });
+    }
+};
+// old
+// export const getAllAffiliateMembers = async (req: Request, res: Response) => {
+//     try {
+//         // const affiliates = await User.find({
+//         //     affiliateNumber: req.query.userId
+//         // })
+//         //     .select("firstName lastName email planAvailed createdAt")
+//         //     .populate("cards");
+
+//         const affiliates = await User.aggregate([
+//             {
+//                 $match: {
+//                     affiliateNumber: new mongoose.Types.ObjectId(req.query.userId as string)
+//                 }
+//             },
+//             {
+//                 $lookup: {
+//                     from: "cards",
+//                     let: { userId: "$_id" },
+//                     pipeline: [
+//                         {
+//                             $match: {
+//                                 $expr: { $eq: ["$userId", "$$userId"] }
+//                             }
+//                         },
+//                         {
+//                             $count: "count"
+//                         }
+//                     ],
+//                     as: "cardStats"
+//                 }
+//             },
+//             {
+//                 $addFields: {
+//                     cardCount: {
+//                         $ifNull: [{ $arrayElemAt: ["$cardStats.count", 0] }, 0]
+//                     }
+//                 }
+//             },
+//             {
+//                 $project: {
+//                     cardStats: 0
+//                 }
+//             }
+//         ]);
+
+//         return res.json({
+//             success: true,
+//             count: affiliates.length,
+//             affiliates
+//         });
+
+//     } catch (error: any) {
+//         console.error(error);
+//         res.status(500).json({
+//             success: false,
+//             message: error.message || "Server Error",
+//         });
+//     }
+// }
+
+// new
+
+// import mongoose from "mongoose";
+
+export const getAllAffiliateMembers = async (req: Request, res: Response) => {
+    try {
+        const parentId = req.query.userId;
+
+        // 1️⃣ Parent user
+        const parent = await User.findById(parentId)
+            .select("firstName lastName email planAvailed");
+
+        if (!parent) {
+            return res.status(404).json({
+                success: false,
+                message: "Parent user not found"
+            });
+        }
+
+        // 2️⃣ Affiliates with card count
+        // const affiliates = await User.aggregate([
+        //     {
+        //         $match: {
+        //             affiliateNumber: parentId
+        //         }
+        //     },
+        //     {
+        //         $lookup: {
+        //             from: "cards",
+        //             let: { userId: "$_id" },
+        //             pipeline: [
+        //                 {
+        //                     $match: {
+        //                         $expr: { $eq: ["$userId", "$$userId"] }
+        //                     }
+        //                 },
+        //                 { $count: "count" }
+        //             ],
+        //             as: "cardStats"
+        //         }
+        //     },
+        //     {
+        //         $addFields: {
+        //             cardCount: {
+        //                 $ifNull: [{ $arrayElemAt: ["$cardStats.count", 0] }, 0]
+        //             }
+        //         }
+        //     },
+        //     {
+        //         $project: {
+        //             firstName: 1,
+        //             lastName: 1,
+        //             email: 1,
+        //             planAvailed: 1,
+        //             createdAt: 1,
+        //             cardStats: 0
+        //         }
+        //     }
+        // ]);
+
+        const affiliates = await User.aggregate([
+            {
+                $match: {
+                    affiliateNumber: new mongoose.Types.ObjectId(req.query.userId as string)
+                }
+            },
+            {
+                $lookup: {
+                    from: "cards",
+                    let: { userId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: { $eq: ["$userId", "$$userId"] }
+                            }
+                        },
+                        {
+                            $count: "count"
+                        }
+                    ],
+                    as: "cardStats"
+                }
+            },
+            {
+                $addFields: {
+                    cardCount: {
+                        $ifNull: [{ $arrayElemAt: ["$cardStats.count", 0] }, 0]
+                    }
+                }
+            },
+            {
+                $project: {
+                    cardStats: 0
+                }
+            }
+        ]);
+
+        return res.json({
+            success: true,
+            parent: {
+                ...parent.toObject(),   // or parent if already plain object
+                affiliates
+            },
+            count: affiliates.length,
+            // affiliates,
+
+        });
+
+        return res.status(200).json({
+            success: true,
+            parent,
+            count: affiliates.length,
+            affiliates
+        });
+
+    } catch (error: any) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Server Error"
+        });
+    }
+};
+
 export const getUserSingleCard = async (req: Request, res: Response) => {
     try {
 
@@ -69,9 +399,12 @@ export const getUserSingleCard = async (req: Request, res: Response) => {
             cards,
         });
 
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Server error" });
+    } catch (error: any) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: error.message || "Server Error",
+        });
     }
 };
 
