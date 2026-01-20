@@ -10,6 +10,7 @@ export interface IUser extends Document {
     email: string;
     phoneNumber: string;
     planAvailed: string;
+    planPrice: number;
     status: boolean;
     password: string;
     token: string;

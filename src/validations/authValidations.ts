@@ -7,6 +7,7 @@ export const registerSchema = z.object({
   email: z.string().email("Invalid email format").min(1, "email is required"),
   phoneNumber: z.string().min(1, "phoneNumber is required"),
   planAvailed: z.string().min(1, "plan is required"),
+  planPrice: z.string().optional(),
   affiliateNumber: z.string().optional(),
   password: z.string().min(8, "Password must be at least 8 characters"),
   confirmPassword: z.string().min(8, "Confirm password must be at least 8 characters")

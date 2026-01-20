@@ -165,7 +165,27 @@ export const getAllUsersWithAffiliate = async (req: Request, res: Response) => {
                     as: "affiliateCards"
                 }
             },
-
+            {
+                $lookup: {
+                    from: "affiliatemembersearnings",
+                    localField: "_id",
+                    foreignField: "userId",
+                    as: "affiliateMembersEarning"
+                }
+            },
+            {
+                $addFields: {
+                    totalPercentageEarning: {
+                        $sum: {
+                            $map: {
+                                input: "$affiliateMembersEarning",
+                                as: "e",
+                                in: { $ifNull: ["$$e.percentage", 0] }
+                            }
+                        }
+                    }
+                }
+            },
             // 5️⃣ Final shape
             {
                 $project: {
@@ -176,6 +196,7 @@ export const getAllUsersWithAffiliate = async (req: Request, res: Response) => {
                     planAvailed: 1,
                     phoneNumber: 1,
                     // affiliateCount: 1,
+                    totalPercentageEarning: 1,
                     CardCount: { $size: "$parentCards" },
                     // affiliateCardCount: { $size: "$affiliateCards" }
                 }
@@ -195,70 +216,6 @@ export const getAllUsersWithAffiliate = async (req: Request, res: Response) => {
         });
     }
 };
-// old
-// export const getAllAffiliateMembers = async (req: Request, res: Response) => {
-//     try {
-//         // const affiliates = await User.find({
-//         //     affiliateNumber: req.query.userId
-//         // })
-//         //     .select("firstName lastName email planAvailed createdAt")
-//         //     .populate("cards");
-
-//         const affiliates = await User.aggregate([
-//             {
-//                 $match: {
-//                     affiliateNumber: new mongoose.Types.ObjectId(req.query.userId as string)
-//                 }
-//             },
-//             {
-//                 $lookup: {
-//                     from: "cards",
-//                     let: { userId: "$_id" },
-//                     pipeline: [
-//                         {
-//                             $match: {
-//                                 $expr: { $eq: ["$userId", "$$userId"] }
-//                             }
-//                         },
-//                         {
-//                             $count: "count"
-//                         }
-//                     ],
-//                     as: "cardStats"
-//                 }
-//             },
-//             {
-//                 $addFields: {
-//                     cardCount: {
-//                         $ifNull: [{ $arrayElemAt: ["$cardStats.count", 0] }, 0]
-//                     }
-//                 }
-//             },
-//             {
-//                 $project: {
-//                     cardStats: 0
-//                 }
-//             }
-//         ]);
-
-//         return res.json({
-//             success: true,
-//             count: affiliates.length,
-//             affiliates
-//         });
-
-//     } catch (error: any) {
-//         console.error(error);
-//         res.status(500).json({
-//             success: false,
-//             message: error.message || "Server Error",
-//         });
-//     }
-// }
-
-// new
-
-// import mongoose from "mongoose";
 
 export const getAllAffiliateMembers = async (req: Request, res: Response) => {
     try {

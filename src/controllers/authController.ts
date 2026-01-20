@@ -25,6 +25,7 @@ export const register = async (req: Request, res: Response) => {
             email,
             phoneNumber,
             planAvailed,
+            planPrice,
             affiliateNumber,
             password,
             confirmPassword,
@@ -55,12 +56,22 @@ export const register = async (req: Request, res: Response) => {
         const token = randomUUID();
         const otpExpiresAt = new Date(Date.now() + 20 * 60 * 1000); // 20 minutes
 
+        // Convert pricePlan into Number
+
+        const convertedPlanPrice = Number(planPrice)
+
         // ✅ Convert affiliateNumber → ObjectId if provided
         const referredBy = affiliateNumber
             ? new mongoose.Types.ObjectId(affiliateNumber)
             : null;
 
-        // return res.json({ referredBy })
+        const percentage = referredBy
+            ? convertedPlanPrice * 0.10
+            : 0;
+            // ? Math.round(convertedPlanPrice * 0.10)
+            // : 0;
+
+        // return res.json({ percentage })
 
         // ✅ Create user
         const user = await createUser(
@@ -69,6 +80,8 @@ export const register = async (req: Request, res: Response) => {
             email,
             phoneNumber,
             planAvailed,
+            convertedPlanPrice,
+            percentage,
             referredBy, // ✅ correct param order
             hashedPassword,
             token,

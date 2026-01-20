@@ -42,20 +42,35 @@ export const getProfile = async (req: Request, res: Response) => {
         // - referredUsers: All users this user referred
         const user = await User.findById(id)
             // .populate("affiliateNumber", "firstName lastName email phoneNumber planAvailed") // who referred me
-            .populate("referredUsers", "firstName lastName email phoneNumber planAvailed"); // whom I referred
+            .populate("referredUsers", "firstName lastName email phoneNumber planAvailed planPrice")
+            .populate("affiliateMembersEarning") // whom I referred
 
         if (!user) {
             return res
                 .status(StatusCode.NOT_FOUND)
                 .json({ message: Messages.NOT_FOUND });
         }
+        const earnings = (user as any).affiliateMembersEarning ?? [];
+
+        const totalPercentageEarning = earnings.reduce(
+            (sum: number, e: any) => sum + (e.percentage || 0),
+            0
+        );
+
+        // const totalPercentageEarning = (user.affiliateMembersEarning ?? []).reduce(
+        //     (sum: number, e: any) => sum + (e.percentage || 0),
+        //     0
+        // );
+
+        // return res.json({ totalPercentageEarning });
 
         const referredCount = await User.countDocuments({ affiliateNumber: id });
 
         return res.status(StatusCode.OK).json({
             message: Messages.USER_PROFILE,
             user,
-            referredCount
+            referredCount,
+            totalPercentageEarning
         });
     } catch (error: any) {
         console.error("Profile fetch error:", error);
@@ -148,5 +163,3 @@ export const updateProfile = async (req: Request, res: Response) => {
         });
     }
 };
-
-// Admin

@@ -9,6 +9,7 @@ const userSchema: Schema = new Schema<IUser>({
     email: { type: String },
     phoneNumber: { type: String },
     planAvailed: { type: String },
+    planPrice: { type: Number },
     password: { type: String },
     token: { type: String },
     passwordToken: { type: String },
@@ -48,6 +49,12 @@ userSchema.virtual("media", {
 
 userSchema.virtual("cards", {
     ref: "CardInfo",
+    localField: "_id",
+    foreignField: "userId",
+});
+
+userSchema.virtual("affiliateMembersEarning", {
+    ref: "AffiliateMembersEarning",
     localField: "_id",
     foreignField: "userId",
 });
