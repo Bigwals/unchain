@@ -10,23 +10,62 @@ const jobSchema = new Schema({
   heading: { type: String },
   position: { type: String },
 
-  items: [{
-    id: { type: Number }, // optional, to track job ID
-    jobTitle: { type: String },
-    shortDescription: { type: String },
-    longDescription: { type: String },
-    fillingDeadline: { type: Date }, // matches payload spelling
-    salary: { type: String },
-    requirements: { type: String },
-    selectMediaType: { type: String },
-    media: {
-      path: { type: String },
-      relativePath: { type: String },
-      preview: { type: String }
-    },
-    contactRecruiterLink: { type: String },
-    applyNowLink: { type: String }
-  }],
+  // items: [{
+  //   id: { type: Number }, // optional, to track job ID
+  //   jobTitle: { type: String },
+  //   shortDescription: { type: String },
+  //   longDescription: { type: String },
+  //   fillingDeadline: { type: Date }, // matches payload spelling
+  //   salary: { type: String },
+  //   requirements: { type: String },
+  //   selectMediaType: { type: String },
+  //   media: {
+  //     path: { type: String },
+  //     relativePath: { type: String },
+  //     preview: { type: String }
+  //   },
+  //   contactRecruiterLink: { type: String },
+  //   applyNowLink: { type: String }
+  // }],
+
+  items: [
+    {
+      id: { type: Number },
+
+      jobTitle: {
+        label: { type: String },
+        value: { type: String }
+      },
+
+      salary: {
+        label: { type: String },
+        value: { type: String }
+      },
+
+      filingDeadline: {        // ⚠️ spelling changed
+        label: { type: String },
+        value: { type: Date }  // stored as Date
+      },
+
+      contactRecruiterLink: {
+        label: { type: String },
+        value: { type: String }
+      },
+
+      applyNowLink: {
+        label: { type: String },
+        value: { type: String }
+      },
+
+      shortDescription: { type: String },
+      longDescription: { type: String },
+      requirements: { type: String },
+
+      type: { type: String },        // image / video / file
+      media: { type: String },       // URL or file path
+      mediaURL: { type: String }      // optional CDN URL
+    }
+  ],
 
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
