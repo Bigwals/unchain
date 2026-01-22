@@ -167,8 +167,20 @@ export const updateCard = async (req: UpdateCardRequest, res: Response) => {
         await upsert(AboutSection, { cardId, sectionType: "aboutMe" }, aboutMe);
         await upsert(Accordion, { cardId }, accordion);
         await upsert(Gallery, { cardId }, gallery);
-        await upsert(Job, { cardId }, jobs);
-        await upsert(Testimonial, { cardId }, testimonials);
+        // await upsert(Job, { cardId }, jobs);
+        // await upsert(Testimonial, { cardId }, testimonials);
+
+        await Job.updateOne(
+            { cardId },
+            { $set: jobs },
+            { upsert: true }
+        );
+
+        await Testimonial.updateOne(
+            { cardId },
+            { $set: testimonials },
+            { upsert: true }
+        );
         await upsert(Review, { cardId }, review);
         await upsert(MediaIcon, { cardId }, mediaIcon);
         await upsert(SocialMedia, { cardId }, socialMedia);
