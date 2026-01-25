@@ -5,29 +5,80 @@ import dotenv from "dotenv";
 import { ZodError } from "zod";
 import { cancelUserPlan, saveUserPlan, updateUserPlan } from "../services/planService";
 import mongoose from "mongoose";
+import { stripe } from "../config/stripe";
 
 dotenv.config();
+
+const PLANS: any = {
+    active: process.env.REACH_ACTIVE,
+    accelerator: process.env.REACH_ACCELERATOR,
+};
 
 export const purchasePlan = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
-        const { name, email, phone, affiliateNumber, productPurchased, pricePaid, date } = req.body;
+        const { planType, email } = req.body;
 
-        const plan = await saveUserPlan(userId, name, email, phone, affiliateNumber, productPurchased, pricePaid, date);
-        if (!plan)
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong, while purchasing plan ", plan: plan });
+        if (!PLANS[planType]) {
+            return res.status(400).json({ error: "Invalid plan selected" });
+        }
 
-        return res.status(StatusCode.CREATED).json({ message: Messages.PLAN_PURCHASED, plan: plan });
+        const session = await stripe.checkout.sessions.create({
+            mode: "subscription",
 
-    } catch (error) {
+            line_items: [
+                {
+                    price: PLANS[planType],
+                    quantity: 1,
+                },
+            ],
+
+            customer_email: email,
+
+            metadata: {
+                userId,
+                planType,
+            },
+
+            success_url:
+                "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url: "https://reach.unchain3d.io/billing/cancel",
+
+            // success_url: "https://reach.unchain3d.io/success?session_id={CHECKOUT_SESSION_ID}",
+            // cancel_url: "https://reach.unchain3d.io/cancel",
+        });
+
+        res.json({ url: session.url });
+
+    } catch (error: any) {
         if (error instanceof ZodError) {
             return res.status(StatusCode.BAD_REQUEST).json({
                 message: error.issues.map(e => e.message)
             });
         }
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
 }
+// export const purchasePlan = async (req: Request, res: Response) => {
+//     try {
+//         const userId = (req as any).user.id;
+//         const { name, email, phone, affiliateNumber, productPurchased, pricePaid, date } = req.body;
+
+//         const plan = await saveUserPlan(userId, name, email, phone, affiliateNumber, productPurchased, pricePaid, date);
+//         if (!plan)
+//             return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong, while purchasing plan ", plan: plan });
+
+//         return res.status(StatusCode.CREATED).json({ message: Messages.PLAN_PURCHASED, plan: plan });
+
+//     } catch (error) {
+//         if (error instanceof ZodError) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: error.issues.map(e => e.message)
+//             });
+//         }
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+//     }
+// }
 
 export const updatePlan = async (req: Request, res: Response) => {
     try {

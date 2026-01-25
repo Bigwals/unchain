@@ -1,20 +1,24 @@
 import mongoose, { Schema } from 'mongoose';
 
-const planSchema: Schema = new Schema({
-    userId: {
-        type: Schema.Types.ObjectId,
-        ref: "User"
-    },
+const planSchema: Schema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User" },
     name: { type: String },
     email: { type: String },
     phone: { type: String },
-    affiliateNumber: { type: String },
-    productPurchased: { type: String },
     pricePaid: { type: String },
-    date: { type: Date },
-    isDeleted: { type: Boolean, default: false }
-},
-    { timestamps: true }
+    priceId: { type: String },
+    customerId: { type: String },
+    subscriptionId: { type: String },
+    status: { type: String, default: "active" }, // active, canceled, past_due
+    currentPeriodStart: { type: Date },
+    currentPeriodEnd: { type: Date },
+    latestInvoice: { type: String },
+    currency: { type: String },
+    paymentMethod: { type: String }, // optional masked card info
+    isDeleted: { type: Boolean, default: false },
+  },
+  { timestamps: true }
 );
 
 export const Plan = mongoose.model('Plan', planSchema);
