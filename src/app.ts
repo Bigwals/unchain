@@ -36,54 +36,27 @@
 // app.use("/", shareRoutes);
 // app.use("/api/v1", routes)
 
-
 // export default app;
-
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
-import bodyParser from "body-parser";
 import path from "path";
-
 import routes from "./routes";
-import stripeWebhookRoutes from "./routes/stripeWebhookRoutes";
 import shareRoutes from "./routes/shareRoutes";
+import stripeWebhookRoutes from "./routes/stripeWebhookRoutes";
 
 const app = express();
 
-/* =================================================
-   🔥 STRIPE WEBHOOK — MUST BE FIRST (RAW BODY)
-   ================================================= */
-app.use(
-  "/api/v1/stripe/webhook",
-  bodyParser.raw({ type: "application/json" }),
-  stripeWebhookRoutes
-);
+// Mount Stripe webhook **first**, raw body is handled in the route
+app.use("/api/v1/stripe", stripeWebhookRoutes);
 
-/* =================================================
-   ✅ NORMAL MIDDLEWARE (AFTER WEBHOOK)
-   ================================================= */
+// Normal middlewares for all other routes
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 app.use(cors());
 app.use(morgan("dev"));
-
-/* =================================================
-   ✅ STATIC FILES
-   ================================================= */
 app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
-
-/* =================================================
-   ✅ ROUTES
-   ================================================= */
 app.use("/", shareRoutes);
 app.use("/api/v1", routes);
-
-/* =================================================
-   ✅ HEALTH CHECK
-   ================================================= */
-app.get("/", (req, res) => {
-  res.send("Welcome to Unchain3D Backend");
-});
 
 export default app;

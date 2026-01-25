@@ -1,54 +1,81 @@
+// stripeWebhookController.ts
+
 import { Request, Response } from "express";
 import Stripe from "stripe";
 import { stripe } from "../config/stripe";
 import { Plan } from "../models/planModel";
 
 export const stripeWebhookHandler = async (req: Request, res: Response) => {
-  console.log("🔥 Reached inside stripeWebhookHandler");
+    console.log("Reached inside the stripeWebhookHandler")
+    const sig = req.headers["stripe-signature"];
 
-  const sig = req.headers["stripe-signature"] as string;
-  let event;
+    let event: Stripe.Event;
 
-  try {
-    event = stripe.webhooks.constructEvent(
-      req.body,
-      sig,
-      process.env.STRIPE_WEBHOOK_SECRET!
-    );
-  } catch (err: any) {
-    console.error("❌ Webhook signature verification failed:", err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
-  }
-
-  console.log("✅ Event received:", event.type);
-
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const session = event.data.object;
-      console.log("💳 Checkout Session:", session.id);
-      break;
+    try {
+        // ⚠️ Construct the event using raw body
+        event = stripe.webhooks.constructEvent(
+            req.body,
+            sig!,
+            process.env.STRIPE_WEBHOOK_SECRET!
+        );
+        console.log("Event", event);
+    } catch (err: any) {
+        console.error("Webhook signature verification failed:", err.message);
+        return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    case "invoice.payment_succeeded": {
-      console.log("💰 Invoice payment succeeded");
-      break;
-    }
+    try {
+        switch (event.type) {
+            case "checkout.session.completed": {
+                const session = event.data.object as Stripe.Checkout.Session;
+                console.log("Session ===>>> ", session)
+                // return res.json({ session })
+                // Extract info
+                // const userId = session.metadata.userId;
+                // const planType = session.metadata.planType;
+                // const email = session.customer_email || "";
+                // const subscriptionId = session.subscription?.toString() || "";
+                // const customerId = session.customer?.toString() || "";
+                // const priceId =
+                //     session.display_items?.[0]?.price?.id || session.metadata.priceId || "";
+                // const amount = (session.amount_total ?? 0) / 100; // Stripe amounts are in cents
 
-    case "invoice.payment_failed": {
-      console.log("⚠️ Invoice payment failed");
-      break;
-    }
+                // // Save to DB
+                // await Plan.create({
+                //     userId,
+                //     name: planType,
+                //     email,
+                //     pricePaid: amount.toString(),
+                //     priceId,
+                //     customerId,
+                //     subscriptionId,
+                //     date: new Date(),
+                // });
 
-    case "customer.subscription.deleted": {
-      const subscription = event.data.object as Stripe.Subscription;
-      await Plan.updateMany(
-        { subscriptionId: subscription.id },
-        { isDeleted: true }
-      );
-      console.log("🛑 Subscription canceled:", subscription.id);
-      break;
-    }
-  }
+                break;
+            }
 
-  res.status(200).json({ received: true });
+            case "invoice.payment_succeeded":
+                // Optional: update subscription status, log payment
+                break;
+
+            case "invoice.payment_failed":
+                // Optional: notify user to update card
+                break;
+
+            case "customer.subscription.deleted":
+                // Optional: mark subscription inactive in DB
+                const subDeleted = event.data.object as Stripe.Subscription;
+                await Plan.updateMany(
+                    { subscriptionId: subDeleted.id },
+                    { isDeleted: true }
+                );
+                break;
+        }
+
+        res.json({ received: true });
+    } catch (error) {
+        console.error("Error handling webhook event:", error);
+        res.status(500).send("Internal Server Error");
+    }
 };
