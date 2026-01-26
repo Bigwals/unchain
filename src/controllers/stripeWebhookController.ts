@@ -23,11 +23,11 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
     try {
         // ⚠️ Construct the event using raw body
         event = stripe.webhooks.constructEvent(
-            // req.body,
-            // sig!,
-            // process.env.STRIPE_WEBHOOK_SECRET!
+            req.body,
+            sig!,
+            process.env.STRIPE_WEBHOOK_SECRET!
 
-            payloadString, header, secret
+            // payloadString, header, secret
         );
         console.log("Event", event);
     } catch (err: any) {
