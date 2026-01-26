@@ -13,7 +13,8 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
     const payloadString = JSON.stringify(req.body);
     const secret = process.env.STRIPE_WEBHOOK_SECRET as string;
 
-    const sig = req.headers["stripe-signature"];
+    // const sig = req.headers["stripe-signature"];
+    // const sig = stripe.webhooks.generateTestHeaderString(payloadString);
     const header = stripe.webhooks.generateTestHeaderString({
         payload: payloadString,
         secret,
@@ -23,13 +24,60 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
     try {
         // ⚠️ Construct the event using raw body
         event = stripe.webhooks.constructEvent(
-            req.body,
-            sig!,
-            process.env.STRIPE_WEBHOOK_SECRET!
+            // req.body,
+            // sig,
+            // secret
 
-            // payloadString, header, secret
+            payloadString, header, secret
         );
         console.log("Event", event);
+        switch (event.type) {
+            case "checkout.session.completed": {
+                const session = event.data.object as Stripe.Checkout.Session;
+                console.log("Session ===>>> ", session)
+                // return res.json({ session })
+                // Extract info
+                // const userId = session.metadata.userId;
+                // const planType = session.metadata.planType;
+                // const email = session.customer_email || "";
+                // const subscriptionId = session.subscription?.toString() || "";
+                // const customerId = session.customer?.toString() || "";
+                // const priceId =
+                //     session.display_items?.[0]?.price?.id || session.metadata.priceId || "";
+                // const amount = (session.amount_total ?? 0) / 100; // Stripe amounts are in cents
+
+                // // Save to DB
+                // await Plan.create({
+                //     userId,
+                //     name: planType,
+                //     email,
+                //     pricePaid: amount.toString(),
+                //     priceId,
+                //     customerId,
+                //     subscriptionId,
+                //     date: new Date(),
+                // });
+
+                break;
+            }
+
+            case "invoice.payment_succeeded":
+                // Optional: update subscription status, log payment
+                break;
+
+            case "invoice.payment_failed":
+                // Optional: notify user to update card
+                break;
+
+            case "customer.subscription.deleted":
+                // Optional: mark subscription inactive in DB
+                const subDeleted = event.data.object as Stripe.Subscription;
+                await Plan.updateMany(
+                    { subscriptionId: subDeleted.id },
+                    { isDeleted: true }
+                );
+                break;
+        }
     } catch (err: any) {
         console.error("Webhook signature verification failed:", err.message);
         return res.status(400).send(`Webhook Error: ${err.message}`);
