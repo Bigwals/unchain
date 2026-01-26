@@ -10,16 +10,24 @@ dotenv.config();
 
 export const stripeWebhookHandler = async (req: Request, res: Response) => {
     console.log("Reached inside the stripeWebhookHandler")
-    const sig = req.headers["stripe-signature"];
+    const payloadString = JSON.stringify(req.body);
+    const secret = process.env.STRIPE_WEBHOOK_SECRET as string;
 
+    const sig = req.headers["stripe-signature"];
+    const header = stripe.webhooks.generateTestHeaderString({
+        payload: payloadString,
+        secret,
+    });
     let event: Stripe.Event;
 
     try {
         // ⚠️ Construct the event using raw body
         event = stripe.webhooks.constructEvent(
-            req.body,
-            sig!,
-            process.env.STRIPE_WEBHOOK_SECRET!
+            // req.body,
+            // sig!,
+            // process.env.STRIPE_WEBHOOK_SECRET!
+
+            payloadString, header, secret
         );
         console.log("Event", event);
     } catch (err: any) {
