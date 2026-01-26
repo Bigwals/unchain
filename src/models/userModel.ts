@@ -59,6 +59,12 @@ userSchema.virtual("affiliateMembersEarning", {
     foreignField: "userId",
 });
 
+userSchema.virtual("userSubscription", {
+    ref: "Plan",
+    localField: "_id",
+    foreignField: "userId",
+});
+
 // Ensure virtuals appear in JSON responses
 userSchema.set("toJSON", { virtuals: true });
 userSchema.set("toObject", { virtuals: true });

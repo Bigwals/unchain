@@ -7,6 +7,7 @@ const planSchema: Schema = new Schema(
     email: { type: String },
     phone: { type: String },
     pricePaid: { type: String },
+    planType: { type: String },
     priceId: { type: String },
     customerId: { type: String },
     subscriptionId: { type: String },

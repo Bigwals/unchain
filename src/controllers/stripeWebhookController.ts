@@ -4,6 +4,9 @@ import { Request, Response } from "express";
 import Stripe from "stripe";
 import { stripe } from "../config/stripe";
 import { Plan } from "../models/planModel";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 export const stripeWebhookHandler = async (req: Request, res: Response) => {
     console.log("Reached inside the stripeWebhookHandler")

@@ -6,8 +6,11 @@ import { ZodError } from "zod";
 import { cancelUserPlan, saveUserPlan, updateUserPlan } from "../services/planService";
 import mongoose from "mongoose";
 import { stripe } from "../config/stripe";
+import express from "express";
 
 dotenv.config();
+
+const app = express();
 
 const PLANS: any = {
     active: process.env.REACH_ACTIVE,
@@ -43,6 +46,9 @@ export const purchasePlan = async (req: Request, res: Response) => {
             success_url:
                 "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
             cancel_url: "https://reach.unchain3d.io/billing/cancel",
+            // success_url:
+            //     "http://localhost:8000/billing/success?session_id={CHECKOUT_SESSION_ID}",
+            // cancel_url: "http://localhost:8000/billing/cancel",
 
             // success_url: "https://reach.unchain3d.io/success?session_id={CHECKOUT_SESSION_ID}",
             // cancel_url: "https://reach.unchain3d.io/cancel",
@@ -59,6 +65,35 @@ export const purchasePlan = async (req: Request, res: Response) => {
         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
 }
+
+// app.get('/billing/success', async (req: Request, res: Response) => {
+//     try {
+//         const session = await stripe.checkout.sessions.retrieve((req as any).query.session_id);
+//         console.log(session);
+//         res.send("Subscription Success")
+//     } catch (error: any) {
+//         if (error instanceof ZodError) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: error.issues.map(e => e.message)
+//             });
+//         }
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+//     }
+// });
+
+// app.get('/billing/cancel', async (req: Request, res: Response) => {
+//     try {
+//         res.redirect('/');
+//     } catch (error: any) {
+//         if (error instanceof ZodError) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: error.issues.map(e => e.message)
+//             });
+//         }
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+//     }
+// });
+
 // export const purchasePlan = async (req: Request, res: Response) => {
 //     try {
 //         const userId = (req as any).user.id;

@@ -44,6 +44,7 @@ export const getProfile = async (req: Request, res: Response) => {
             // .populate("affiliateNumber", "firstName lastName email phoneNumber planAvailed") // who referred me
             .populate("referredUsers", "firstName lastName email phoneNumber planAvailed planPrice")
             .populate("affiliateMembersEarning") // whom I referred
+            .populate("userSubscription") // whom I referred
 
         if (!user) {
             return res
