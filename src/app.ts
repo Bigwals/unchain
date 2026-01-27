@@ -78,20 +78,6 @@ app.get('/billing/cancel', (req, res) => {
         // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
     }
 });
-// app.get('/billing/success', async (req, res) => {
-//     try {
-//         const session = await stripe.checkout.sessions.retrieve((req as any).query.session_id);
-//         console.log(session);
-//         res.send("Subscription Success")
-//     } catch (error: any) {
-//         // // if (error instanceof ZodError) {
-//         // //     return res.status(StatusCode.BAD_REQUEST).json({
-//         // //         message: error.issues.map(e => e.message)
-//         // //     });
-//         // // }
-//         // return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
-//     }
-// });
 
 app.get("/billing/success", async (req, res) => {
     try {

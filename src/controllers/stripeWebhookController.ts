@@ -5,6 +5,7 @@ import Stripe from "stripe";
 import { stripe } from "../config/stripe";
 import { Plan } from "../models/planModel";
 import dotenv from "dotenv";
+import { now } from "mongoose";
 
 dotenv.config();
 
@@ -30,6 +31,49 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
         case "checkout.session.completed": {
             const session = event.data.object as Stripe.Checkout.Session;
             console.log("Session received:", session.id);
+
+            // const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+            // 2️⃣ Get Subscription
+            const subscription = await stripe.subscriptions.retrieve(
+                session.subscription as string
+            );
+
+            // 3️⃣ Prepare data for DB
+            const planData = {
+                userId: session.metadata?.userId,
+                planType: session.metadata?.planType,
+                name: session.customer_details?.name,
+                email: session.customer_details?.email,
+                phone: session.customer_details?.phone ?? null,
+
+                pricePaid: (session.amount_total! / 100).toString(),
+                priceId: subscription.items.data[0].price.id,
+
+                customerId: session.customer as string,
+                subscriptionId: subscription.id,
+
+                status: subscription.status, // active, past_due, canceled
+
+                currentPeriodStart: now(),
+                currentPeriodEnd: now(),
+                // currentPeriodStart: new Date(
+                //     subscription?.current_period_start * 1000
+                // ),
+                // currentPeriodEnd: new Date(
+                //     subscription?.current_period_end * 1000
+                // ),
+
+                latestInvoice: subscription.latest_invoice as string,
+                currency: session.currency,
+
+                paymentMethod: "card", // optional (can be enhanced later)
+            };
+
+            // 4️⃣ Save to DB
+            await Plan.create(planData);
+
+            res.send("Subscription Success");
             break;
         }
 
