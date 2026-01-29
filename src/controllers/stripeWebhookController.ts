@@ -11,7 +11,7 @@ dotenv.config();
 
 export const stripeWebhookHandler = async (req: Request, res: Response) => {
     console.log("Reached inside the stripeWebhookHandler");
-
+    // return res.send("Reached the module");
     const sig = req.headers["stripe-signature"] as string;
     const secret = process.env.STRIPE_WEBHOOK_SECRET as string;
 
@@ -26,7 +26,8 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
         console.error("Webhook signature verification failed:", err.message);
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
-
+    const now = Math.floor(Date.now() / 1000);
+    const periodEnd = now + 30 * 24 * 60 * 60; // e.g., +30 days
     switch (event.type) {
         case "checkout.session.completed": {
             const session = event.data.object as Stripe.Checkout.Session;
@@ -55,8 +56,8 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                 status: subscription.status, // active, past_due, canceled
 
-                currentPeriodStart: now(),
-                currentPeriodEnd: now(),
+                currentPeriodStart: now,
+                currentPeriodEnd: periodEnd,
                 // currentPeriodStart: new Date(
                 //     subscription?.current_period_start * 1000
                 // ),

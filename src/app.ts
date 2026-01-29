@@ -15,7 +15,13 @@ import { now } from "mongoose";
 const app = express();
 
 // Mount Stripe webhook **first**, raw body is handled in the route
-app.use("/api/v1/stripe", stripeWebhookRoutes);
+// app.use("/api/v1/stripe", stripeWebhookRoutes);
+
+const stripeApp = express.Router();
+import { stripeWebhookHandler } from "./controllers/stripeWebhookController";
+
+stripeApp.post('/', express.raw({ type: 'application/json' }), stripeWebhookHandler);
+app.use('/api/v1/stripe/webhook', stripeApp);
 
 // Normal middlewares for all other routes
 app.use(express.json({ limit: "50mb" }));
