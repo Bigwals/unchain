@@ -125,7 +125,7 @@ export const purchasePlan = async (req: Request, res: Response) => {
                 "https://reach.unchain3d.io/billing/cancel",
         });
 
-        return res.json({ url: session.url });
+        return res.json({ url: session.url, sessionId: session.id });
 
     } catch (error: any) {
         console.error("Stripe checkout error:", error);

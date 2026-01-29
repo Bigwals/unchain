@@ -11,6 +11,7 @@ dotenv.config();
 
 export const stripeWebhookHandler = async (req: Request, res: Response) => {
     console.log("Reached inside the stripeWebhookHandler");
+    console.log("Stripe Webhook Secret", process.env.STRIPE_WEBHOOK_SECRET);
     // return res.send("Reached the module");
     const sig = req.headers["stripe-signature"] as string;
     const secret = process.env.STRIPE_WEBHOOK_SECRET as string;
