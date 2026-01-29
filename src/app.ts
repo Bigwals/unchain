@@ -19,7 +19,7 @@ const app = express();
 
 const stripeApp = express.Router();
 stripeApp.use(express.raw({ type: "*/*" }));
-app.use('/api/v1/stripe/webhook', stripeApp);
+app.use('stripe/webhook', stripeApp);
 
 import { stripeWebhookHandler } from "./controllers/stripeWebhookController";
 
