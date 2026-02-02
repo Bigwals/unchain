@@ -169,8 +169,9 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                 console.log("primaryLine ====>>>> ", primaryLine);
 
-                const currentPeriodStart = primaryLine.period.start;
-                const currentPeriodEnd = primaryLine.period.end;
+                const currentPeriodStart = new Date(primaryLine.period.start * 1000);
+                const currentPeriodEnd = new Date(primaryLine.period.end * 1000);
+
 
                 // 👤 Name parsing
                 const fullName = session.customer_details?.name?.trim() || "";
@@ -183,7 +184,8 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     planType: session.metadata?.planType, // e.g. basic / pro
                     name: fullName || null,
                     email: session.customer_details?.email || null,
-                    phone: session.customer_details?.phone || null,
+                    // phone: session.customer_details?.phone || null,
+                    phone: session.metadata?.phone,
 
                     pricePaid: session.amount_total
                         ? (session.amount_total / 100).toString()
