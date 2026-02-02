@@ -68,8 +68,8 @@ export const register = async (req: Request, res: Response) => {
         const percentage = referredBy
             ? convertedPlanPrice * 0.10
             : 0;
-            // ? Math.round(convertedPlanPrice * 0.10)
-            // : 0;
+        // ? Math.round(convertedPlanPrice * 0.10)
+        // : 0;
 
         // return res.json({ percentage })
 
@@ -152,8 +152,8 @@ export const verifyEmail = async (req: Request, res: Response): Promise<any> => 
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
         }
 
-        const tokenGenerate = generateToken({ id: user?._id, email: user?.email });
-        const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email });
+        const tokenGenerate = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
+        const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
         await deleteEmailToken(token, refreshTokenGenerate);
         return res.status(StatusCode.OK).json(
             {
@@ -193,7 +193,7 @@ export const verifyPasswordToken = async (req: Request, res: Response): Promise<
         }
 
         await deleteForgotPasswordToken(token);
-        const tokenGenerate = generateToken({ id: user?.id, email: user?.email });
+        const tokenGenerate = generateToken({ id: user?.id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
         return res.status(StatusCode.OK).json(
             {
                 message: Messages.FORGOT_PASSWORD_TOKEN,
@@ -278,8 +278,8 @@ export const login = async (req: Request, res: Response) => {
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.ACCOUNT_NOT_VERIFIED })
         }
 
-        const token = generateToken({ id: user._id, email: user.email, role: user.role });
-        const refreshToken = generateRefreshToken({ id: user?._id, email: user?.email, role: user.role });
+        const token = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
+        const refreshToken = generateRefreshToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
 
         user.refreshToken = refreshToken;
         await user.save();

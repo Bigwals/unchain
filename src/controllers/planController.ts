@@ -60,7 +60,7 @@ export const purchasePlan = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
         // const { email } = req.body;
-        const { planType, email } = req.body;
+        const { planType, email, phoneNo } = req.body;
 
         if (!PLANS[planType]) {
             return res.status(400).json({ error: "Invalid plan selected" });
@@ -115,7 +115,8 @@ export const purchasePlan = async (req: Request, res: Response) => {
 
             metadata: {
                 userId: String(userId),
-                basePlan: "reach_active",
+                phone: phoneNo,
+                basePlan: planType,
                 addons: JSON.stringify(uniqueAddons),
             },
 

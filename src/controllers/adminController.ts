@@ -370,7 +370,8 @@ export const getAllUsers = async (req: Request, res: Response) => {
     try {
         // Fetch users with selected fields
         const users = await User.find()
-            .select("firstName lastName email phoneNumber planAvailed status isActive createdAt");
+            .select("firstName lastName email phoneNumber planAvailed status isActive createdAt")
+            .populate("userSubscription");
 
         // For each user, count their cards
         const usersWithCardCount = await Promise.all(
