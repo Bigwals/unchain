@@ -221,21 +221,21 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 };
 
                 // 🚀 Send to GHL
-                // try {
-                //     await axios.post(
-                //         "https://services.leadconnectorhq.com/contacts/",
-                //         ghlPayload,
-                //         {
-                //             headers: {
-                //                 Authorization: `Bearer ${process.env.GHL_API_TOKEN}`,
-                //                 Accept: "application/json",
-                //                 "Content-Type": "application/json",
-                //             },
-                //         }
-                //     );
-                // } catch (err) {
-                //     console.error("GHL contact creation failed:", err);
-                // }
+                try {
+                    await axios.post(
+                        "https://services.leadconnectorhq.com/contacts/",
+                        ghlPayload,
+                        {
+                            headers: {
+                                Authorization: `Bearer ${process.env.GHL_API_TOKEN}`,
+                                Accept: "application/json",
+                                "Content-Type": "application/json",
+                            },
+                        }
+                    );
+                } catch (err) {
+                    console.error("GHL contact creation failed:", err);
+                }
 
                 break;
             }
