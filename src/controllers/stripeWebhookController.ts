@@ -230,6 +230,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                                 Authorization: `Bearer ${process.env.GHL_API_TOKEN}`,
                                 Accept: "application/json",
                                 "Content-Type": "application/json",
+                                "Version": "2021-07-28"
                             },
                         }
                     );
