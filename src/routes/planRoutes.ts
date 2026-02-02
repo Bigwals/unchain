@@ -4,7 +4,8 @@ import { authenticate } from "../middlewares/authMiddleware";
 
 const router = express.Router();
 
-router.post("/create-checkout-session", authenticate, purchasePlan);
+// router.post("/create-checkout-session", authenticate, purchasePlan);
+router.post("/create-checkout-session", purchasePlan);
 router.patch("/update", authenticate, updatePlan);
 router.patch("/cancel", authenticate, cancelPlan);
 

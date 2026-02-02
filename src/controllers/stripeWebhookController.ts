@@ -166,6 +166,8 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                 const primaryLine = invoice.lines.data[0];
 
+                console.log("primaryLine ====>>>> ", primaryLine);
+
                 const currentPeriodStart = primaryLine.period.start;
                 const currentPeriodEnd = primaryLine.period.end;
 

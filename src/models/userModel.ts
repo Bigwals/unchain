@@ -28,6 +28,7 @@ const userSchema: Schema = new Schema<IUser>({
         enum: ["admin", "user"],
         default: "user"
     },
+    isPaymentSucceed: { type: Boolean, default: false },
     isDeleted: { type: Boolean, default: false }
 },
     { timestamps: true }

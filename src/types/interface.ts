@@ -22,6 +22,7 @@ export interface IUser extends Document {
     otpExpiresAt: Date;
     role: string;
     position: string;
+    isPaymentSucceed: boolean;
     isDeleted: boolean;
 }
 

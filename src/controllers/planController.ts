@@ -58,9 +58,9 @@ type AddonKey = keyof typeof ADDON_PRICES;
 
 export const purchasePlan = async (req: Request, res: Response) => {
     try {
-        const userId = (req as any).user.id;
+        // const userId = (req as any).user.id;
         // const { email } = req.body;
-        const { planType, email, phoneNo } = req.body;
+        const { userId, planType, email, phoneNo } = req.body;
 
         if (!PLANS[planType]) {
             return res.status(400).json({ error: "Invalid plan selected" });
@@ -133,7 +133,7 @@ export const purchasePlan = async (req: Request, res: Response) => {
                     addons: JSON.stringify(uniqueAddons),
                 },
             },
-            
+
             success_url:
                 "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
             cancel_url:
