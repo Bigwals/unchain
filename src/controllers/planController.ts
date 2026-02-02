@@ -113,13 +113,27 @@ export const purchasePlan = async (req: Request, res: Response) => {
             line_items: lineItems,
             customer_email: email,
 
+            // metadata: {
+            //     userId: String(userId),
+            //     phone: phoneNo,
+            //     basePlan: planType,
+            //     addons: JSON.stringify(uniqueAddons),
+            // },
+
             metadata: {
                 userId: String(userId),
                 phone: phoneNo,
-                basePlan: planType,
-                addons: JSON.stringify(uniqueAddons),
             },
 
+            subscription_data: {
+                metadata: {
+                    userId: String(userId),
+                    phone: phoneNo,
+                    basePlan: planType,
+                    addons: JSON.stringify(uniqueAddons),
+                },
+            },
+            
             success_url:
                 "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
             cancel_url:

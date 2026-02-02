@@ -145,20 +145,30 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     console.warn("Checkout completed without subscription");
                     break;
                 }
-                
+
                 // 🔁 Retrieve subscription from Stripe
                 const subscription = await stripe.subscriptions.retrieve(
                     session.subscription as string
                 ) as Stripe.Subscription;
-                
+
                 const now = Math.floor(Date.now() / 1000);
-                
+
                 console.log("subscription---->>>>", subscription);
                 console.log("user metadata---->>>>", session.metadata);
 
                 // ✅ Use Stripe period dates (IMPORTANT)
                 // const currentPeriodStart = subscription.current_period_start;
                 // const currentPeriodEnd = subscription.current_period_end;
+
+                const invoice = await stripe.invoices.retrieve(
+                    subscription.latest_invoice as string
+                );
+
+                const primaryLine = invoice.lines.data[0];
+
+                const currentPeriodStart = primaryLine.period.start;
+                const currentPeriodEnd = primaryLine.period.end;
+
                 // 👤 Name parsing
                 const fullName = session.customer_details?.name?.trim() || "";
                 const [firstName, ...rest] = fullName.split(" ");
@@ -181,8 +191,8 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     subscriptionId: subscription.id,
                     status: subscription.status,
 
-                    currentPeriodStart:null,
-                    currentPeriodEnd:null,
+                    currentPeriodStart,
+                    currentPeriodEnd,
 
                     latestInvoice: subscription.latest_invoice as string,
                     currency: session.currency,
