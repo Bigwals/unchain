@@ -153,6 +153,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                 const now = Math.floor(Date.now() / 1000);
 
+                console.log("session---->>>>", session);
                 console.log("subscription---->>>>", subscription);
                 console.log("user metadata---->>>>", session.metadata);
 

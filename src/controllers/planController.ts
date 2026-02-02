@@ -60,8 +60,9 @@ export const purchasePlan = async (req: Request, res: Response) => {
     try {
         // const userId = (req as any).user.id;
         // const { email } = req.body;
-        const { userId, planType, email, phoneNo } = req.body;
+        const { userId, planType, email, phone } = req.body;
 
+        console.log(phone);
         if (!PLANS[planType]) {
             return res.status(400).json({ error: "Invalid plan selected" });
         }
@@ -122,13 +123,13 @@ export const purchasePlan = async (req: Request, res: Response) => {
 
             metadata: {
                 userId: String(userId),
-                phone: phoneNo,
+                phone: phone,
             },
 
             subscription_data: {
                 metadata: {
                     userId: String(userId),
-                    phone: phoneNo,
+                    phone: phone,
                     basePlan: planType,
                     addons: JSON.stringify(uniqueAddons),
                 },
@@ -139,6 +140,7 @@ export const purchasePlan = async (req: Request, res: Response) => {
             cancel_url:
                 "https://reach.unchain3d.io/billing/cancel",
         });
+        console.log("Session", session);
 
         return res.json({ url: session.url, sessionId: session.id });
 
