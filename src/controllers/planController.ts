@@ -212,26 +212,76 @@ export const purchasePlan = async (req: Request, res: Response) => {
 
 export const updatePlan = async (req: Request, res: Response) => {
     try {
-        const userId = (req as any).user.id;
-        // const { productPurchased, pricePaid, date } = req.body;
-        const { productPurchased } = req.body;
+        const { subscriptionId, userId, planType, addons } = req.body;
 
-        // const plan = await updateUserPlan(userId, productPurchased, pricePaid, date);
-        const plan = await updateUserPlan(userId, productPurchased);
-        if (!plan)
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong, while updating plan ", plan: plan });
+        // 1️⃣ Validate plan
+        if (!PLANS[planType]) {
+            return res.status(400).json({ error: "Invalid plan selected" });
+        }
 
-        return res.status(StatusCode.CREATED).json({ message: Messages.PLAN_UPDATED, plan: plan });
+        // 2️⃣ Parse & validate addons (same logic as purchase)
+        const rawAddons: unknown = addons;
 
-    } catch (error: any) {
-        if (error instanceof ZodError) {
-            return res.status(StatusCode.BAD_REQUEST).json({
-                message: error.issues.map(e => e.message)
+        const validAddons: AddonKey[] = Array.isArray(rawAddons)
+            ? rawAddons.filter(
+                (addon): addon is AddonKey => addon in ADDON_PRICES
+            )
+            : [];
+
+        const uniqueAddons = [...new Set(validAddons)];
+
+        // 3️⃣ Retrieve existing subscription
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+        // 4️⃣ Build subscription items
+        const items: Stripe.SubscriptionUpdateParams.Item[] = [];
+
+        // Base plan item (replace existing one)
+        const baseItem = subscription.items.data.find(
+            item => item.price.id !== undefined
+        );
+
+        if (!baseItem) {
+            return res.status(400).json({ error: "Base plan not found in subscription" });
+        }
+
+        items.push({
+            id: baseItem.id,          // REQUIRED for update
+            price: PLANS[planType],   // NEW base plan price
+        });
+
+        // 5️⃣ Add / update addons
+        for (const addon of uniqueAddons) {
+            items.push({
+                price: ADDON_PRICES[addon],
+                quantity: 1,
             });
         }
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+
+        // 6️⃣ Update subscription in Stripe
+        await stripe.subscriptions.update(subscriptionId, {
+            items,
+            proration_behavior: "create_prorations",
+            metadata: {
+                userId: String(userId),
+                basePlan: planType,
+                addons: JSON.stringify(uniqueAddons),
+            },
+        });
+
+        return res.status(200).json({
+            message: "Plan update initiated successfully",
+        });
+
+    } catch (error: any) {
+        console.error("Plan update failed:", error);
+
+        return res.status(500).json({
+            message: "Failed to update plan",
+            error: error.message,
+        });
     }
-}
+};
 
 export const cancelPlan = async (req: Request, res: Response) => {
     try {

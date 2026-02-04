@@ -163,6 +163,32 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 break;
             }
 
+            case "customer.subscription.updated": {
+                const subscription = event.data.object as Stripe.Subscription & {
+                    current_period_start: number;
+                    current_period_end: number;
+                };
+
+                await Plan.updateOne(
+                    { subscriptionId: subscription.id },
+                    {
+                        $set: {
+                            planType: subscription.metadata?.basePlan,
+                            addons: subscription.metadata?.addons
+                                ? JSON.parse(subscription.metadata.addons)
+                                : [],
+                            priceId: subscription.items.data[0].price.id,
+                            status: subscription.status,
+                            currentPeriodStart: new Date(subscription.current_period_start * 1000),
+                            currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+                            updatedAt: new Date(),
+                        },
+                    }
+                );
+
+                break;
+            }
+
             default:
                 console.log("Unhandled event type:", event.type);
         }
