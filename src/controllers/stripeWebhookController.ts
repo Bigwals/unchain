@@ -74,7 +74,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 const planData = {
                     userId: session.metadata?.userId,
                     phone: session.metadata?.phone,
-                    planType: session.metadata?.planType, // e.g. basic / pro
+                    planType: session.metadata?.basePlan, // e.g. basic / pro
                     addons: session.metadata?.addons, // e.g. basic / pro
                     name: fullName || null,
                     email: session.customer_details?.email || null,
