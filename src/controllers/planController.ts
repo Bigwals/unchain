@@ -124,6 +124,8 @@ export const purchasePlan = async (req: Request, res: Response) => {
             metadata: {
                 userId: String(userId),
                 phone: phone,
+                basePlan: planType,
+                addons: JSON.stringify(uniqueAddons),
             },
 
             subscription_data: {

@@ -16,6 +16,7 @@ const planSchema: Schema = new Schema(
     currentPeriodEnd: { type: Date },
     latestInvoice: { type: String },
     currency: { type: String },
+    addons: { type: Array },
     paymentMethod: { type: String }, // optional masked card info
     isDeleted: { type: Boolean, default: false },
   },
