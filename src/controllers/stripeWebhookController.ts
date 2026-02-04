@@ -173,6 +173,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     { subscriptionId: subscription.id },
                     {
                         $set: {
+                            subscriptionId: subscription.id,
                             planType: subscription.metadata?.basePlan,
                             addons: subscription.metadata?.addons
                                 ? JSON.parse(subscription.metadata.addons)
