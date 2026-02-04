@@ -27,6 +27,8 @@ export const Messages = {
     PLAN_UPDATED: "Plan Updated",
     PLAN_CANCELLED: "Plan Cancelled",
 
+    PAYMENT_DID_NOT_SUCCEED: "Plan did not succeed",
+
     // errors
     AUTHORIZATION_TOKEN_MISSINGs: "Authorization token missing or malformed.",
     INTERNAL_SERVER_ERROR: "Something went wrong. Please try again.",

@@ -143,7 +143,7 @@ export const verifyEmail = async (req: Request, res: Response): Promise<any> => 
 
         // return res.json({ token: token });
         const user = await findUser("token", token as string);
-
+        
         if (!user || user?.token != token) {
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OTP });
         }
@@ -276,6 +276,10 @@ export const login = async (req: Request, res: Response) => {
 
         if (!user.otpVerified) {
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.ACCOUNT_NOT_VERIFIED })
+        }
+
+        if ((user.planAvailed === "Reach" || user.planAvailed === "Accelerator") && !user.isPaymentSucceed) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.PAYMENT_DID_NOT_SUCCEED })
         }
 
         const token = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
