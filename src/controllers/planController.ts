@@ -6,6 +6,7 @@ import { ZodError } from "zod";
 import { cancelUserPlan, saveUserPlan, updateUserPlan } from "../services/planService";
 import { stripe } from "../config/stripe";
 import Stripe from "stripe";
+import { Plan } from "../models/planModel";
 
 dotenv.config();
 
@@ -114,13 +115,6 @@ export const purchasePlan = async (req: Request, res: Response) => {
             line_items: lineItems,
             customer_email: email,
 
-            // metadata: {
-            //     userId: String(userId),
-            //     phone: phoneNo,
-            //     basePlan: planType,
-            //     addons: JSON.stringify(uniqueAddons),
-            // },
-
             metadata: {
                 userId: String(userId),
                 phone: phone,
@@ -210,6 +204,33 @@ export const purchasePlan = async (req: Request, res: Response) => {
 //     }
 // }
 
+export const changeCard = async (
+    req: Request,
+    res: Response
+) => {
+    try {
+        const { customerId } = req.body;
+
+        if (!customerId) {
+            return res.status(400).json({ message: "customerId is required" });
+        }
+
+        const session = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: "https://reach.unchain3d.io/billing",
+        });
+
+        return res.json({ url: session.url });
+    } catch (error: any) {
+        console.error("Billing portal error:", error);
+        return res.status(500).json({
+            message: "Failed to open billing portal",
+            error: error.message,
+        });
+    }
+};
+
+
 export const updatePlan = async (req: Request, res: Response) => {
     try {
         const { subscriptionId, userId, planType, addons } = req.body;
@@ -286,22 +307,63 @@ export const updatePlan = async (req: Request, res: Response) => {
 export const cancelPlan = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
-        const { date } = req.body;
 
-        // const plan = await cancelUserPlan(userId, date);
-        const plan = await cancelUserPlan(userId);
-        // const plan = await updateUserPlan(userId, productPurchased, pricePaid, date);
-        if (!plan)
-            return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong, while cancelling plan ", plan: plan });
+        // 1️⃣ Find the user's active plan
+        const plan = await Plan.findOne({ userId, status: "active" });
+        if (!plan) {
+            return res.status(404).json({ message: "No active plan found" });
+        }
 
-        return res.status(StatusCode.CREATED).json({ message: Messages.PLAN_CANCELLED, plan: plan });
+        // 2️⃣ Cancel subscription at period end in Stripe
+        await stripe.subscriptions.update(plan.subscriptionId as string, {
+            cancel_at_period_end: true,
+        });
+
+        // 3️⃣ Update DB to mark as "will cancel" but keep access until period end
+        await Plan.updateOne(
+            { subscriptionId: plan.subscriptionId },
+            {
+                $set: {
+                    status: "canceling",  // use a new status to indicate pending cancellation
+                    cancelAt: plan.currentPeriodEnd, // store the end date for reference
+                    updatedAt: new Date(),
+                },
+            }
+        );
+
+        return res.status(200).json({
+            message: "Your plan will be canceled at the end of the current billing period",
+            plan,
+        });
+    } catch (error: any) {
+        console.error("Cancel plan error:", error);
+        return res.status(500).json({ message: "Failed to cancel plan", error: error.message });
+    }
+};
+
+export const fetchCard = async (req: Request, res: Response) => {
+    try {
+
+        const { paymentMethodId } = req.body;
+
+        const paymentMethod = await stripe.paymentMethods.retrieve(
+            paymentMethodId
+        );
+
+        const cardInfo = {
+            brand: paymentMethod.card?.brand,
+            last4: paymentMethod.card?.last4,
+            expMonth: paymentMethod.card?.exp_month,
+            expYear: paymentMethod.card?.exp_year,
+        };
+
+        return res.status(200).json({ cardInfo });
 
     } catch (error: any) {
-        if (error instanceof ZodError) {
-            return res.status(StatusCode.BAD_REQUEST).json({
-                message: error.issues.map(e => e.message)
-            });
-        }
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR, error: error.message });
+        console.error("Billing portal error:", error);
+        return res.status(500).json({
+            message: "Failed to open billing portal",
+            error: error.message,
+        });
     }
 }

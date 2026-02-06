@@ -30,28 +30,143 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
     try {
         switch (event.type) {
+            // old
+            // case "checkout.session.completed": {
+            //     const session = event.data.object as Stripe.Checkout.Session;
+
+            //     if (!session.subscription) {
+            //         console.warn("Checkout completed without subscription");
+            //         break;
+            //     }
+
+            //     // 🔁 Retrieve subscription from Stripe
+            //     const subscription = await stripe.subscriptions.retrieve(
+            //         session.subscription as string
+            //     ) as Stripe.Subscription;
+
+            //     const now = Math.floor(Date.now() / 1000);
+
+            //     console.log("session---->>>>", session);
+            //     console.log("subscription---->>>>", subscription);
+            //     console.log("user metadata---->>>>", session.metadata);
+
+            //     // ✅ Use Stripe period dates (IMPORTANT)
+            //     // const currentPeriodStart = subscription.current_period_start;
+            //     // const currentPeriodEnd = subscription.current_period_end;
+
+            //     // const invoice = await stripe.invoices.retrieve(
+            //     //     subscription.latest_invoice as string
+            //     // );
+
+            //     const invoice = await stripe.invoices.retrieve(
+            //         subscription.latest_invoice as string,
+            //         {
+            //             expand: ["payment_intent"],
+            //         }
+            //     );
+
+            //     const primaryLine = invoice.lines.data[0];
+
+            //     console.log("primaryLine ====>>>> ", primaryLine);
+
+            //     const currentPeriodStart = new Date(primaryLine.period.start * 1000);
+            //     const currentPeriodEnd = new Date(primaryLine.period.end * 1000);
+
+            //     // 👤 Name parsing
+            //     const fullName = session.customer_details?.name?.trim() || "";
+            //     const [firstName, ...rest] = fullName.split(" ");
+            //     const lastName = rest.join(" ") || null;
+
+            //     // 🧾 Plan DB payload
+            //     const planData = {
+            //         userId: session.metadata?.userId,
+            //         phone: session.metadata?.phone,
+            //         planType: session.metadata?.basePlan, // e.g. basic / pro
+            //         addons: session.metadata?.addons, // e.g. basic / pro
+            //         name: fullName || null,
+            //         email: session.customer_details?.email || null,
+
+            //         pricePaid: session.amount_total
+            //             ? (session.amount_total / 100).toString()
+            //             : "0",
+
+            //         priceId: subscription.items.data[0].price.id,
+            //         customerId: session.customer as string,
+            //         subscriptionId: subscription.id,
+            //         status: subscription.status,
+
+            //         currentPeriodStart,
+            //         currentPeriodEnd,
+
+            //         latestInvoice: subscription.latest_invoice as string,
+            //         currency: session.currency,
+            //         paymentMethod: "card",
+            //     };
+
+            //     // 🧠 Prevent duplicate inserts (Stripe retries webhooks)
+            //     await Plan.updateOne(
+            //         { subscriptionId: subscription.id },
+            //         { $set: planData },
+            //         { upsert: true }
+            //     );
+
+            //     await User.findByIdAndUpdate(
+            //         { _id: session.metadata?.userId },
+            //         { $set: { isPaymentSucceed: true } },
+            //         { upsert: true }
+            //     )
+
+            //     // 📤 GHL contact payload
+            //     const ghlPayload = {
+            //         firstName: firstName || "Customer",
+            //         lastName: lastName,
+            //         email: session.customer_details?.email || undefined,
+            //         phone: session.customer_details?.phone || undefined,
+            //         locationId: process.env.GHL_LOCATION_ID
+            //     };
+
+            //     // 🚀 Send to GHL
+            //     try {
+            //         await axios.post(
+            //             "https://services.leadconnectorhq.com/contacts/",
+            //             ghlPayload,
+            //             {
+            //                 headers: {
+            //                     Authorization: `Bearer ${process.env.GHL_API_TOKEN}`,
+            //                     Accept: "application/json",
+            //                     "Content-Type": "application/json",
+            //                     "Version": "2021-07-28"
+            //                 },
+            //             }
+            //         );
+            //     } catch (err) {
+            //         console.error("GHL contact creation failed:", err);
+            //     }
+
+            //     break;
+            // }
+
+            // new
+
             case "checkout.session.completed": {
                 const session = event.data.object as Stripe.Checkout.Session;
 
-                if (!session.subscription) {
-                    console.warn("Checkout completed without subscription");
+                if (!session.subscription || !session.customer) {
+                    console.warn("Checkout completed without subscription/customer");
                     break;
                 }
 
-                // 🔁 Retrieve subscription from Stripe
+                /* ============================
+                   Retrieve Subscription
+                ============================ */
+
                 const subscription = await stripe.subscriptions.retrieve(
                     session.subscription as string
-                ) as Stripe.Subscription;
+                );
 
-                const now = Math.floor(Date.now() / 1000);
-
-                console.log("session---->>>>", session);
-                console.log("subscription---->>>>", subscription);
-                console.log("user metadata---->>>>", session.metadata);
-
-                // ✅ Use Stripe period dates (IMPORTANT)
-                // const currentPeriodStart = subscription.current_period_start;
-                // const currentPeriodEnd = subscription.current_period_end;
+                /* ============================
+                   Retrieve Invoice (for period dates)
+                ============================ */
 
                 const invoice = await stripe.invoices.retrieve(
                     subscription.latest_invoice as string
@@ -59,23 +174,42 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                 const primaryLine = invoice.lines.data[0];
 
-                console.log("primaryLine ====>>>> ", primaryLine);
-
                 const currentPeriodStart = new Date(primaryLine.period.start * 1000);
                 const currentPeriodEnd = new Date(primaryLine.period.end * 1000);
 
+                /* ============================
+                   🔑 RETRIEVE CUSTOMER (KEY STEP)
+                ============================ */
 
-                // 👤 Name parsing
+                const customer = await stripe.customers.retrieve(
+                    session.customer as string
+                ) as Stripe.Customer;
+
+                const paymentMethodId =
+                    typeof customer.invoice_settings?.default_payment_method === "string"
+                        ? customer.invoice_settings.default_payment_method
+                        : customer.invoice_settings?.default_payment_method?.id || null;
+
+                /* ============================
+                   Name Parsing
+                ============================ */
+
                 const fullName = session.customer_details?.name?.trim() || "";
                 const [firstName, ...rest] = fullName.split(" ");
                 const lastName = rest.join(" ") || null;
 
-                // 🧾 Plan DB payload
+                /* ============================
+                   Plan DB Payload
+                ============================ */
+
                 const planData = {
                     userId: session.metadata?.userId,
                     phone: session.metadata?.phone,
-                    planType: session.metadata?.basePlan, // e.g. basic / pro
-                    addons: session.metadata?.addons, // e.g. basic / pro
+                    planType: session.metadata?.basePlan,
+                    addons: session.metadata?.addons
+                        ? JSON.parse(session.metadata.addons)
+                        : [],
+
                     name: fullName || null,
                     email: session.customer_details?.email || null,
 
@@ -93,10 +227,16 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                     latestInvoice: subscription.latest_invoice as string,
                     currency: session.currency,
+
                     paymentMethod: "card",
+                    paymentMethodId, // ✅ THIS IS WHAT YOU NEED
+                    updatedAt: new Date(),
                 };
 
-                // 🧠 Prevent duplicate inserts (Stripe retries webhooks)
+                /* ============================
+                   Upsert Plan
+                ============================ */
+
                 await Plan.updateOne(
                     { subscriptionId: subscription.id },
                     { $set: planData },
@@ -104,44 +244,48 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 );
 
                 await User.findByIdAndUpdate(
-                    { _id: session.metadata?.userId },
-                    { $set: { isPaymentSucceed: true } },
-                    { upsert: true }
-                )
+                    session.metadata?.userId,
+                    { $set: { isPaymentSucceed: true } }
+                );
 
-                // 📤 GHL contact payload
-                const ghlPayload = {
-                    firstName: firstName || "Customer",
-                    lastName: lastName,
-                    email: session.customer_details?.email || undefined,
-                    phone: session.customer_details?.phone || undefined,
-                    locationId: process.env.GHL_LOCATION_ID
-                };
-
-                // 🚀 Send to GHL
-                try {
-                    await axios.post(
-                        "https://services.leadconnectorhq.com/contacts/",
-                        ghlPayload,
-                        {
-                            headers: {
-                                Authorization: `Bearer ${process.env.GHL_API_TOKEN}`,
-                                Accept: "application/json",
-                                "Content-Type": "application/json",
-                                "Version": "2021-07-28"
-                            },
-                        }
-                    );
-                } catch (err) {
-                    console.error("GHL contact creation failed:", err);
-                }
+                console.log("✅ Subscription created:", subscription.id);
+                console.log("✅ Payment Method:", paymentMethodId);
 
                 break;
             }
 
+            // old
+            // case "invoice.payment_succeeded": {
+            //     const invoice = event.data.object as Stripe.Invoice;
+            //     console.log("Recurring payment success:", invoice.id);
+            //     break;
+            // }
+
+            // new
+
             case "invoice.payment_succeeded": {
-                const invoice = event.data.object as Stripe.Invoice;
-                console.log("Recurring payment success:", invoice.id);
+                const invoice = event.data.object as Stripe.Invoice & {
+                    subscription: string;
+                };
+
+                if (!invoice.subscription) break;
+
+                const pricePaid =
+                    invoice.amount_paid
+                        ? (invoice.amount_paid / 100).toString()
+                        : "0";
+
+                await Plan.updateOne(
+                    { subscriptionId: invoice.subscription },
+                    {
+                        $set: {
+                            pricePaid,
+                            latestInvoice: invoice.id,
+                        },
+                    }
+                );
+
+                console.log("Updated pricePaid:", pricePaid);
                 break;
             }
 
@@ -158,10 +302,31 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     { subscriptionId: subscription.id },
                     { status: "canceled", isDeleted: true }
                 );
-
+                
                 console.log("Subscription cancelled:", subscription.id);
                 break;
             }
+
+            case "payment_method.attached": {
+                const paymentMethod = event.data.object as Stripe.PaymentMethod;
+
+                if (!paymentMethod.customer) break;
+
+                await Plan.updateOne(
+                    { customerId: paymentMethod.customer },
+                    {
+                        $set: {
+                            paymentMethodId: paymentMethod.id,
+                            paymentMethod: paymentMethod.type,
+                            updatedAt: new Date(),
+                        },
+                    }
+                );
+
+                console.log("Payment method updated:", paymentMethod.id);
+                break;
+            }
+
 
             case "customer.subscription.updated": {
                 const subscription = event.data.object as Stripe.Subscription & {

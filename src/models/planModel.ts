@@ -17,7 +17,9 @@ const planSchema: Schema = new Schema(
     latestInvoice: { type: String },
     currency: { type: String },
     addons: { type: Array },
-    paymentMethod: { type: String }, // optional masked card info
+    paymentMethod: { type: String },
+    paymentMethodId: { type: String },
+    cancelAt: { type: Date },
     isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }
