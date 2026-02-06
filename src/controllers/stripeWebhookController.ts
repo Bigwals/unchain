@@ -230,6 +230,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                     paymentMethod: "card",
                     paymentMethodId, // ✅ THIS IS WHAT YOU NEED
+                    cancelAt: null,
                     updatedAt: new Date(),
                 };
 
