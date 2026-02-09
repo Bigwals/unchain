@@ -147,7 +147,6 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
             // }
 
             // new
-
             case "checkout.session.completed": {
                 const session = event.data.object as Stripe.Checkout.Session;
 
@@ -260,10 +259,9 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
             //     const invoice = event.data.object as Stripe.Invoice;
             //     console.log("Recurring payment success:", invoice.id);
             //     break;
-            // }
+            // }        
 
             // new
-
             case "invoice.payment_succeeded": {
                 const invoice = event.data.object as Stripe.Invoice & {
                     subscription: string;
@@ -327,7 +325,6 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 console.log("Payment method updated:", paymentMethod.id);
                 break;
             }
-
 
             case "customer.subscription.updated": {
                 const subscription = event.data.object as Stripe.Subscription & {

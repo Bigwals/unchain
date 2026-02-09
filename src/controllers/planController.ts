@@ -230,75 +230,197 @@ export const changeCard = async (
     }
 };
 
+// export const updatePlan = async (req: Request, res: Response) => {
+//     try {
+//         const { subscriptionId, userId, planType, addons } = req.body;
 
+//         // 1️⃣ Validate plan
+//         if (!PLANS[planType]) {
+//             return res.status(400).json({ error: "Invalid plan selected" });
+//         }
+
+//         // 2️⃣ Parse & validate addons (same logic as purchase)
+//         const rawAddons: unknown = addons;
+
+//         const validAddons: AddonKey[] = Array.isArray(rawAddons)
+//             ? rawAddons.filter(
+//                 (addon): addon is AddonKey => addon in ADDON_PRICES
+//             )
+//             : [];
+
+//         const uniqueAddons = [...new Set(validAddons)];
+
+//         // 3️⃣ Retrieve existing subscription
+//         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+//         // 4️⃣ Build subscription items
+//         const items: Stripe.SubscriptionUpdateParams.Item[] = [];
+
+//         // Base plan item (replace existing one)
+//         const baseItem = subscription.items.data.find(
+//             item => item.price.id !== undefined
+//         );
+
+//         if (!baseItem) {
+//             return res.status(400).json({ error: "Base plan not found in subscription" });
+//         }
+
+//         items.push({
+//             id: baseItem.id,          // REQUIRED for update
+//             price: PLANS[planType],   // NEW base plan price
+//         });
+
+//         // 5️⃣ Add / update addons
+//         for (const addon of uniqueAddons) {
+//             items.push({
+//                 price: ADDON_PRICES[addon],
+//                 quantity: 1,
+//             });
+//         }
+
+//         // 6️⃣ Update subscription in Stripe
+//         await stripe.subscriptions.update(subscriptionId, {
+//             items,
+//             proration_behavior: "create_prorations",
+//             metadata: {
+//                 userId: String(userId),
+//                 basePlan: planType,
+//                 addons: JSON.stringify(uniqueAddons),
+//             },
+//         });
+
+//         return res.status(200).json({
+//             message: "Plan update initiated successfully",
+//         });
+
+//     } catch (error: any) {
+//         console.error("Plan update failed:", error);
+
+//         return res.status(500).json({
+//             message: "Failed to update plan",
+//             error: error.message,
+//         });
+//     }
+// };
+
+// new
 export const updatePlan = async (req: Request, res: Response) => {
     try {
         const { subscriptionId, userId, planType, addons } = req.body;
 
-        // 1️⃣ Validate plan
+        /* --------------------------------------------------
+           1️⃣ Validate plan
+        -------------------------------------------------- */
         if (!PLANS[planType]) {
             return res.status(400).json({ error: "Invalid plan selected" });
         }
 
-        // 2️⃣ Parse & validate addons (same logic as purchase)
-        const rawAddons: unknown = addons;
+        /* --------------------------------------------------
+           2️⃣ Validate & normalize addons
+        -------------------------------------------------- */
 
-        const validAddons: AddonKey[] = Array.isArray(rawAddons)
-            ? rawAddons.filter(
-                (addon): addon is AddonKey => addon in ADDON_PRICES
-            )
+        type AddonKey = keyof typeof ADDON_PRICES;
+
+        const validAddons: AddonKey[] = Array.isArray(addons)
+            ? [...new Set(
+                addons.filter(
+                    (addon): addon is AddonKey => addon in ADDON_PRICES
+                )
+            )]
             : [];
 
-        const uniqueAddons = [...new Set(validAddons)];
-
-        // 3️⃣ Retrieve existing subscription
-        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-
-        // 4️⃣ Build subscription items
-        const items: Stripe.SubscriptionUpdateParams.Item[] = [];
-
-        // Base plan item (replace existing one)
-        const baseItem = subscription.items.data.find(
-            item => item.price.id !== undefined
+        const requestedAddonPriceIds = validAddons.map(
+            addon => ADDON_PRICES[addon]
         );
 
-        if (!baseItem) {
-            return res.status(400).json({ error: "Base plan not found in subscription" });
+        /* --------------------------------------------------
+           3️⃣ Retrieve existing subscription
+        -------------------------------------------------- */
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+        const currentItems = subscription.items.data;
+
+        /* --------------------------------------------------
+           4️⃣ Identify base plan & addons
+        -------------------------------------------------- */
+        const currentBaseItem = currentItems.find(item =>
+            Object.values(PLANS).includes(item.price.id)
+        );
+
+        if (!currentBaseItem) {
+            return res.status(400).json({ error: "Base plan not found" });
         }
 
+        const currentAddonItems = currentItems.filter(item =>
+            Object.values(ADDON_PRICES).includes(item.price.id)
+        );
+
+        /* --------------------------------------------------
+           5️⃣ Build final items array
+        -------------------------------------------------- */
+        const items: Stripe.SubscriptionUpdateParams.Item[] = [];
+
+        // 🔹 Update base plan
         items.push({
-            id: baseItem.id,          // REQUIRED for update
-            price: PLANS[planType],   // NEW base plan price
+            id: currentBaseItem.id,
+            price: PLANS[planType],
         });
 
-        // 5️⃣ Add / update addons
-        for (const addon of uniqueAddons) {
-            items.push({
-                price: ADDON_PRICES[addon],
-                quantity: 1,
-            });
+        // 🔹 Handle existing addons (keep or delete)
+        for (const item of currentAddonItems) {
+            if (requestedAddonPriceIds.includes(item.price.id)) {
+                // keep addon
+                items.push({
+                    id: item.id,
+                    price: item.price.id,
+                    quantity: 1,
+                });
+            } else {
+                // remove addon
+                items.push({
+                    id: item.id,
+                    deleted: true,
+                });
+            }
         }
 
-        // 6️⃣ Update subscription in Stripe
+        // 🔹 Add new addons
+        for (const priceId of requestedAddonPriceIds) {
+            const alreadyExists = currentAddonItems.some(
+                item => item.price.id === priceId
+            );
+
+            if (!alreadyExists) {
+                items.push({
+                    price: priceId,
+                    quantity: 1,
+                });
+            }
+        }
+
+        /* --------------------------------------------------
+           6️⃣ Update subscription in Stripe
+        -------------------------------------------------- */
         await stripe.subscriptions.update(subscriptionId, {
             items,
             proration_behavior: "create_prorations",
+            payment_behavior: "default_incomplete",
             metadata: {
                 userId: String(userId),
                 basePlan: planType,
-                addons: JSON.stringify(uniqueAddons),
+                addons: JSON.stringify(validAddons),
             },
         });
 
         return res.status(200).json({
-            message: "Plan update initiated successfully",
+            message: "Subscription updated successfully",
         });
 
     } catch (error: any) {
-        console.error("Plan update failed:", error);
+        console.error("Subscription update failed:", error);
 
         return res.status(500).json({
-            message: "Failed to update plan",
+            message: "Failed to update subscription",
             error: error.message,
         });
     }
