@@ -256,7 +256,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
             }
 
             // old
-            // case "invoice.payment_succeeded": {
+            // case "invoiceitem.created": {
             //     const invoice = event.data.object as Stripe.Invoice;
             //     console.log("Recurring payment success:", invoice.id);
             //     break;
