@@ -189,6 +189,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                         ? customer.invoice_settings.default_payment_method
                         : customer.invoice_settings?.default_payment_method?.id || null;
 
+                console.log("paymentMethodId-->>", paymentMethodId)
                 /* ============================
                    Name Parsing
                 ============================ */
@@ -228,7 +229,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     currency: session.currency,
 
                     paymentMethod: "card",
-                    paymentMethodId, // ✅ THIS IS WHAT YOU NEED
+                    paymentMethodId: paymentMethodId, // ✅ THIS IS WHAT YOU NEED
                     cancelAt: null,
                     updatedAt: new Date(),
                 };

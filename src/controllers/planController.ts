@@ -303,80 +303,172 @@ export const changeCard = async (
 //     }
 // };
 
-// new
+// new 1
+// export const updatePlan = async (req: Request, res: Response) => {
+//     try {
+//         const { subscriptionId, userId, planType, addons } = req.body;
+
+//         /* --------------------------------------------------
+//            1️⃣ Validate plan
+//         -------------------------------------------------- */
+//         if (!PLANS[planType]) {
+//             return res.status(400).json({ error: "Invalid plan selected" });
+//         }
+
+//         /* --------------------------------------------------
+//            2️⃣ Validate & normalize addons
+//         -------------------------------------------------- */
+
+//         type AddonKey = keyof typeof ADDON_PRICES;
+
+//         const validAddons: AddonKey[] = Array.isArray(addons)
+//             ? [...new Set(
+//                 addons.filter(
+//                     (addon): addon is AddonKey => addon in ADDON_PRICES
+//                 )
+//             )]
+//             : [];
+
+//         const requestedAddonPriceIds = validAddons.map(
+//             addon => ADDON_PRICES[addon]
+//         );
+
+//         /* --------------------------------------------------
+//            3️⃣ Retrieve existing subscription
+//         -------------------------------------------------- */
+//         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+//         const currentItems = subscription.items.data;
+
+//         /* --------------------------------------------------
+//            4️⃣ Identify base plan & addons
+//         -------------------------------------------------- */
+//         const currentBaseItem = currentItems.find(item =>
+//             Object.values(PLANS).includes(item.price.id)
+//         );
+
+//         if (!currentBaseItem) {
+//             return res.status(400).json({ error: "Base plan not found" });
+//         }
+
+//         const currentAddonItems = currentItems.filter(item =>
+//             Object.values(ADDON_PRICES).includes(item.price.id)
+//         );
+
+//         /* --------------------------------------------------
+//            5️⃣ Build final items array
+//         -------------------------------------------------- */
+//         const items: Stripe.SubscriptionUpdateParams.Item[] = [];
+
+//         // 🔹 Update base plan
+//         items.push({
+//             id: currentBaseItem.id,
+//             price: PLANS[planType],
+//         });
+
+//         // 🔹 Handle existing addons (keep or delete)
+//         for (const item of currentAddonItems) {
+//             if (requestedAddonPriceIds.includes(item.price.id)) {
+//                 // keep addon
+//                 items.push({
+//                     id: item.id,
+//                     price: item.price.id,
+//                     quantity: 1,
+//                 });
+//             } else {
+//                 // remove addon
+//                 items.push({
+//                     id: item.id,
+//                     deleted: true,
+//                 });
+//             }
+//         }
+
+//         // 🔹 Add new addons
+//         for (const priceId of requestedAddonPriceIds) {
+//             const alreadyExists = currentAddonItems.some(
+//                 item => item.price.id === priceId
+//             );
+
+//             if (!alreadyExists) {
+//                 items.push({
+//                     price: priceId,
+//                     quantity: 1,
+//                 });
+//             }
+//         }
+
+//         /* --------------------------------------------------
+//            6️⃣ Update subscription in Stripe
+//         -------------------------------------------------- */
+//         await stripe.subscriptions.update(subscriptionId, {
+//             items,
+//             proration_behavior: "create_prorations",
+//             payment_behavior: "default_incomplete",
+//             metadata: {
+//                 userId: String(userId),
+//                 basePlan: planType,
+//                 addons: JSON.stringify(validAddons),
+//             },
+//         });
+
+//         return res.status(200).json({
+//             message: "Subscription updated successfully",
+//         });
+
+//     } catch (error: any) {
+//         console.error("Subscription update failed:", error);
+
+//         return res.status(500).json({
+//             message: "Failed to update subscription",
+//             error: error.message,
+//         });
+//     }
+// };
+
 export const updatePlan = async (req: Request, res: Response) => {
     try {
         const { subscriptionId, userId, planType, addons } = req.body;
 
-        /* --------------------------------------------------
-           1️⃣ Validate plan
-        -------------------------------------------------- */
         if (!PLANS[planType]) {
             return res.status(400).json({ error: "Invalid plan selected" });
         }
 
-        /* --------------------------------------------------
-           2️⃣ Validate & normalize addons
-        -------------------------------------------------- */
-
-        type AddonKey = keyof typeof ADDON_PRICES;
-
         const validAddons: AddonKey[] = Array.isArray(addons)
-            ? [...new Set(
-                addons.filter(
-                    (addon): addon is AddonKey => addon in ADDON_PRICES
-                )
-            )]
+            ? addons.filter(
+                (addon): addon is AddonKey => addon in ADDON_PRICES
+            )
             : [];
 
-        const requestedAddonPriceIds = validAddons.map(
+        const uniqueAddons = [...new Set(validAddons)];
+        const requestedAddonPriceIds = uniqueAddons.map(
             addon => ADDON_PRICES[addon]
         );
 
-        /* --------------------------------------------------
-           3️⃣ Retrieve existing subscription
-        -------------------------------------------------- */
         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
-        const currentItems = subscription.items.data;
+        const items: Stripe.SubscriptionUpdateParams.Item[] = [];
 
-        /* --------------------------------------------------
-           4️⃣ Identify base plan & addons
-        -------------------------------------------------- */
-        const currentBaseItem = currentItems.find(item =>
+        /* 1️⃣ BASE PLAN */
+        const baseItem = subscription.items.data.find(item =>
             Object.values(PLANS).includes(item.price.id)
         );
 
-        if (!currentBaseItem) {
-            return res.status(400).json({ error: "Base plan not found" });
+        if (!baseItem) {
+            return res.status(400).json({ error: "Base plan item not found" });
         }
 
-        const currentAddonItems = currentItems.filter(item =>
-            Object.values(ADDON_PRICES).includes(item.price.id)
-        );
-
-        /* --------------------------------------------------
-           5️⃣ Build final items array
-        -------------------------------------------------- */
-        const items: Stripe.SubscriptionUpdateParams.Item[] = [];
-
-        // 🔹 Update base plan
         items.push({
-            id: currentBaseItem.id,
+            id: baseItem.id,
             price: PLANS[planType],
         });
 
-        // 🔹 Handle existing addons (keep or delete)
-        for (const item of currentAddonItems) {
-            if (requestedAddonPriceIds.includes(item.price.id)) {
-                // keep addon
-                items.push({
-                    id: item.id,
-                    price: item.price.id,
-                    quantity: 1,
-                });
-            } else {
-                // remove addon
+        /* 2️⃣ REMOVE OLD ADDONS */
+        for (const item of subscription.items.data) {
+            const isAddon = Object.values(ADDON_PRICES).includes(item.price.id);
+            const stillNeeded = requestedAddonPriceIds.includes(item.price.id);
+
+            if (isAddon && !stillNeeded) {
                 items.push({
                     id: item.id,
                     deleted: true,
@@ -384,9 +476,9 @@ export const updatePlan = async (req: Request, res: Response) => {
             }
         }
 
-        // 🔹 Add new addons
+        /* 3️⃣ ADD NEW ADDONS */
         for (const priceId of requestedAddonPriceIds) {
-            const alreadyExists = currentAddonItems.some(
+            const alreadyExists = subscription.items.data.some(
                 item => item.price.id === priceId
             );
 
@@ -398,17 +490,14 @@ export const updatePlan = async (req: Request, res: Response) => {
             }
         }
 
-        /* --------------------------------------------------
-           6️⃣ Update subscription in Stripe
-        -------------------------------------------------- */
+        /* 4️⃣ UPDATE SUBSCRIPTION */
         await stripe.subscriptions.update(subscriptionId, {
             items,
             proration_behavior: "create_prorations",
-            payment_behavior: "default_incomplete",
             metadata: {
                 userId: String(userId),
                 basePlan: planType,
-                addons: JSON.stringify(validAddons),
+                addons: JSON.stringify(uniqueAddons),
             },
         });
 
@@ -417,7 +506,7 @@ export const updatePlan = async (req: Request, res: Response) => {
         });
 
     } catch (error: any) {
-        console.error("Subscription update failed:", error);
+        console.error("Failed to update subscription:", error);
 
         return res.status(500).json({
             message: "Failed to update subscription",
