@@ -302,7 +302,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     { subscriptionId: subscription.id },
                     { status: "canceled", isDeleted: true }
                 );
-                
+
                 console.log("Subscription cancelled:", subscription.id);
                 break;
             }
@@ -333,6 +333,13 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     current_period_end: number;
                 };
 
+                const userId = subscription.metadata?.userId;
+
+                if (!userId) {
+                    console.warn("Subscription updated but userId missing in metadata");
+                    break;
+                }
+
                 await Plan.updateOne(
                     { subscriptionId: subscription.id },
                     {
@@ -351,6 +358,27 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     }
                 );
 
+                // ✅ Update User table
+                if (subscription.metadata.basePlan == 'active') {
+                    await User.findByIdAndUpdate(
+                        userId,
+                        {
+                            $set: {
+                                planAvailed: "Reach Active",
+                            },
+                        }
+                    );
+                }
+                else if (subscription.metadata.basePlan == 'accelerator') {
+                    await User.findByIdAndUpdate(
+                        userId,
+                        {
+                            $set: {
+                                planAvailed: "Reach Accelerator",
+                            },
+                        }
+                    );
+                }
                 break;
             }
 
