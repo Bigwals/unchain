@@ -238,17 +238,26 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                    Upsert Plan
                 ============================ */
 
+                // const userId = session.metadata?.userId;
+
                 await Plan.updateOne(
                     { subscriptionId: subscription.id },
                     { $set: planData },
                     { upsert: true }
                 );
 
-                await User.findByIdAndUpdate(
-                    session.metadata?.userId,
-                    { $set: { isPaymentSucceed: true } }
-                );
-
+                if (session.metadata?.basePlan == 'active') {
+                    await User.findByIdAndUpdate(
+                        session.metadata?.userId,
+                        { $set: { planAvailed: "Reach Active", isPaymentSucceed: true } }
+                    );
+                }
+                else if (session.metadata?.basePlan == 'accelerator') {
+                    await User.findByIdAndUpdate(
+                        session.metadata?.userId,
+                        { $set: { planAvailed: "Reach Accelerator", isPaymentSucceed: true } }
+                    );
+                }
                 console.log("✅ Subscription created:", subscription.id);
                 console.log("✅ Payment Method:", paymentMethodId);
 
