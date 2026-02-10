@@ -10,7 +10,7 @@ export const createUser = async (
   planAvailed: string,
   planPrice: number,
   percentage: number,
-  referredBy: mongoose.Types.ObjectId | null, // ✅ correct field name & type
+  referredBy: mongoose.Types.ObjectId | null, 
   password: string,
   token: string,
   otpExpiresAt: Date
