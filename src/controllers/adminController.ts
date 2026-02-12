@@ -451,7 +451,7 @@ export const updateCardSeo = async (req: UpdateSeoRequest, res: Response) => {
             { seoJson },
             {
                 new: true,
-                upsert: true, // ✅ create if not exists
+                upsert: true,
                 runValidators: true,
             }
         );
