@@ -24,8 +24,86 @@ import { User } from "../models/userModel";
 import { Seo } from "../models/seoModel";
 import { error } from "console";
 import mongoose from "mongoose";
+import bcrypt from "bcrypt";
+import { ZodError } from "zod";
+import { loginSchema } from "../validations/authValidations";
+import { findUser } from "../services/userService";
+import { generateToken, generateRefreshToken } from "../utils/jwt";
 
 // Admin
+
+export const login = async (req: Request, res: Response) => {
+    try {
+        const { email, password } = loginSchema.parse(req.body);
+        const user = await findUser("email", email);
+
+        // 1️⃣ Check if user exists first
+        if (!user) {
+            return res.status(StatusCode.CONFLICT).json({
+                message: Messages.NOT_FOUND
+            });
+        }
+
+        // 2️⃣ Allow only admin login
+        if (user.role !== "admin") {
+            return res.status(StatusCode.UNAUTHORIZED).json({
+                message: "Only admin can login here"
+            });
+        }
+
+        // 3️⃣ Check password
+        const checkPassword = await bcrypt.compare(password, user.password);
+        if (!checkPassword) {
+            return res.status(StatusCode.CONFLICT).json({
+                message: Messages.PASSWORD_DOES_NOT_MATCH
+            });
+        }
+
+        // 4️⃣ Check OTP verification
+        if (!user.otpVerified) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: Messages.ACCOUNT_NOT_VERIFIED
+            });
+        }
+
+        // 5️⃣ Generate tokens
+        const payload = {
+            id: user._id,
+            email: user.email,
+            role: user.role,
+            phoneNo: user.phoneNumber
+        };
+
+        const token = generateToken(payload);
+        const refreshToken = generateRefreshToken(payload);
+
+        user.refreshToken = refreshToken;
+        await user.save();
+
+        return res.status(StatusCode.OK).json({
+            message: Messages.LOGIN_SUCCESS,
+            user,
+            token,
+            refreshToken
+        });
+
+    } catch (error: any) {
+        if (error instanceof ZodError) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: error.issues.map(e => e.message)
+            });
+        }
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+            message: Messages.INTERNAL_SERVER_ERROR,
+            error: error.message
+        });
+    }
+};
+
+
+
+
+
 export const getAllUsersCards = async (req: Request, res: Response) => {
     try {
         // Fetch users with selected fields

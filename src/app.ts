@@ -1,4 +1,4 @@
-// // app.ts
+// app.ts
 
 // export default app;
 import express from "express";

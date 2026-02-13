@@ -5,12 +5,14 @@ import {
 import { authenticate } from "../middlewares/authMiddleware";
 import { upload } from "../middlewares/uploads";
 import { authorizeAdmin } from "../middlewares/authorizeAdmin";
+import { login } from "../controllers/adminController";
 
 // import { uploadAndValidate } from "../middlewares/uploads";
 
 const router = express.Router();
 
 // card
+router.post("/login", login);
 
 router.get("/get-all-users", authenticate, authorizeAdmin, getAllUsers);
 router.get("/get-all-users-count", authenticate, authorizeAdmin, getAllUsersCount);
