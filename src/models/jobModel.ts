@@ -28,45 +28,94 @@ const jobSchema = new Schema({
   //   applyNowLink: { type: String }
   // }],
 
+  // items: [
+  //   {
+  //     id: { type: Number },
+
+  //     jobTitle: {
+  //       label: { type: String },
+  //       value: { type: String }
+  //     },
+
+  //     salary: {
+  //       label: { type: String },
+  //       value: { type: String }
+  //     },
+
+  //     filingDeadline: {        // ⚠️ spelling changed
+  //       label: { type: String },
+  //       value: { type: Date }  // stored as Date
+  //     },
+
+  //     contactRecruiterLink: {
+  //       label: { type: String },
+  //       value: { type: String }
+  //     },
+
+  //     applyNowLink: {
+  //       label: { type: String },
+  //       value: { type: String }
+  //     },
+
+  //     shortDescription: { type: String },
+  //     longDescription: { type: String },
+  //     requirements: { type: String },
+
+  //     type: { type: String },        // image / video / file
+  //     media: { type: String },       // URL or file path
+  //     mediaURL: { type: String }      // optional CDN URL
+  //   }
+  // ],
   items: [
     {
-      id: { type: Number },
+      id: Number,
 
       jobTitle: {
-        label: { type: String },
-        value: { type: String }
+        label: String,
+        value: String
       },
 
       salary: {
-        label: { type: String },
-        value: { type: String }
+        label: String,
+        value: String
       },
 
-      filingDeadline: {        // ⚠️ spelling changed
-        label: { type: String },
-        value: { type: Date }  // stored as Date
+      fillingDeadline: {
+        label: String,
+        value: Date
       },
 
       contactRecruiterLink: {
-        label: { type: String },
-        value: { type: String }
+        label: String,
+        value: String
       },
 
       applyNowLink: {
-        label: { type: String },
-        value: { type: String }
+        label: String,
+        value: String
       },
 
-      shortDescription: { type: String },
-      longDescription: { type: String },
-      requirements: { type: String },
+      shortDescription: String,
+      longDescription: String,
+      requirements: String,
 
-      type: { type: String },        // image / video / file
-      media: { type: String },       // URL or file path
-      mediaURL: { type: String }      // optional CDN URL
+      // mediaType: {
+      //   type: String,
+      //   enum: ["image", "video", "file"]
+      // },
+      selectMediaType: {
+        type: String,
+        enum: ["image", "video", "file"]
+      },
+
+
+      media: {
+        path: String,
+        relativePath: String,
+        preview: String
+      }
     }
   ],
-
   isDeleted: { type: Boolean, default: false }
 }, { timestamps: true });
 
