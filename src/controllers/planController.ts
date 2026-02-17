@@ -7,6 +7,7 @@ import { cancelUserPlan, saveUserPlan, updateUserPlan } from "../services/planSe
 import { stripe } from "../config/stripe";
 import Stripe from "stripe";
 import { Plan } from "../models/planModel";
+import { CardInfo } from "../models/cardInfoModel";
 
 dotenv.config();
 
@@ -57,13 +58,104 @@ type AddonKey = keyof typeof ADDON_PRICES;
    Controller
 ========================= */
 
+// export const purchasePlan = async (req: Request, res: Response) => {
+//     try {
+//         // const userId = (req as any).user.id;
+//         // const { email } = req.body;
+//         const { userId, cardId, planType, email, phone } = req.body;
+
+//         console.log(phone);
+//         if (!PLANS[planType]) {
+//             return res.status(400).json({ error: "Invalid plan selected" });
+//         }
+
+//         if (!email) {
+//             return res.status(400).json({ error: "Email is required" });
+//         }
+
+//         /* =========================
+//            Parse & Validate Add-ons
+//         ========================= */
+
+//         const rawAddons: unknown = req.body.addons;
+
+//         const addons: AddonKey[] = Array.isArray(rawAddons)
+//             ? rawAddons.filter(
+//                 (addon): addon is AddonKey => addon in ADDON_PRICES
+//             )
+//             : [];
+
+//         // Remove duplicates
+//         const uniqueAddons = [...new Set(addons)];
+
+//         /* =========================
+//            Line Items
+//         ========================= */
+
+//         const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+//             {
+//                 // price: BASE_PRICE_ID,
+//                 price: PLANS[planType],
+//                 quantity: 1,
+//             },
+//         ];
+
+//         for (const addon of uniqueAddons) {
+//             lineItems.push({
+//                 price: ADDON_PRICES[addon],
+//                 quantity: 1,
+//             });
+//         }
+
+//         /* =========================
+//            Stripe Checkout
+//         ========================= */
+
+//         const session = await stripe.checkout.sessions.create({
+//             mode: "subscription",
+//             line_items: lineItems,
+//             customer_email: email,
+
+//             metadata: {
+//                 userId: String(userId),
+//                 cardId: String(cardId),
+//                 phone: phone,
+//                 basePlan: planType,
+//                 addons: JSON.stringify(uniqueAddons),
+//             },
+
+//             subscription_data: {
+//                 metadata: {
+//                     userId: String(userId),
+//                     cardId: String(cardId),
+//                     phone: phone,
+//                     basePlan: planType,
+//                     addons: JSON.stringify(uniqueAddons),
+//                 },
+//             },
+
+//             success_url:
+//                 "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
+//             cancel_url:
+//                 "https://reach.unchain3d.io/billing/cancel",
+//         });
+//         console.log("Session", session);
+
+//         return res.json({ url: session.url, sessionId: session.id });
+
+//     } catch (error: any) {
+//         console.error("Stripe checkout error:", error);
+
+//         return res.status(500).json({
+//             message: "Failed to create checkout session",
+//             error: error.message,
+//         });
+//     }
+// };
 export const purchasePlan = async (req: Request, res: Response) => {
     try {
-        // const userId = (req as any).user.id;
-        // const { email } = req.body;
-        const { userId, planType, email, phone } = req.body;
+        const { userId, cardId, planType, email, phone } = req.body;
 
-        console.log(phone);
         if (!PLANS[planType]) {
             return res.status(400).json({ error: "Invalid plan selected" });
         }
@@ -72,81 +164,47 @@ export const purchasePlan = async (req: Request, res: Response) => {
             return res.status(400).json({ error: "Email is required" });
         }
 
-        /* =========================
-           Parse & Validate Add-ons
-        ========================= */
-
         const rawAddons: unknown = req.body.addons;
-
         const addons: AddonKey[] = Array.isArray(rawAddons)
-            ? rawAddons.filter(
-                (addon): addon is AddonKey => addon in ADDON_PRICES
-            )
+            ? rawAddons.filter((addon): addon is AddonKey => addon in ADDON_PRICES)
             : [];
-
-        // Remove duplicates
         const uniqueAddons = [...new Set(addons)];
 
-        /* =========================
-           Line Items
-        ========================= */
-
         const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-            {
-                // price: BASE_PRICE_ID,
-                price: PLANS[planType],
-                quantity: 1,
-            },
+            { price: PLANS[planType], quantity: 1 },
         ];
-
         for (const addon of uniqueAddons) {
-            lineItems.push({
-                price: ADDON_PRICES[addon],
-                quantity: 1,
-            });
+            lineItems.push({ price: ADDON_PRICES[addon], quantity: 1 });
         }
+
+        /* =========================
+           Update Card Plan in DB
+        ========================= */
+        await CardInfo.findByIdAndUpdate(cardId, {
+            type: planType,
+            status: "active",
+            addons: uniqueAddons,
+        });
+        
 
         /* =========================
            Stripe Checkout
         ========================= */
-
         const session = await stripe.checkout.sessions.create({
             mode: "subscription",
             line_items: lineItems,
             customer_email: email,
-
-            metadata: {
-                userId: String(userId),
-                phone: phone,
-                basePlan: planType,
-                addons: JSON.stringify(uniqueAddons),
-            },
-
-            subscription_data: {
-                metadata: {
-                    userId: String(userId),
-                    phone: phone,
-                    basePlan: planType,
-                    addons: JSON.stringify(uniqueAddons),
-                },
-            },
-
-            success_url:
-                "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url:
-                "https://reach.unchain3d.io/billing/cancel",
+            metadata: { userId, cardId, phone, basePlan: planType, addons: JSON.stringify(uniqueAddons) },
+            subscription_data: { metadata: { userId, cardId, phone, basePlan: planType, addons: JSON.stringify(uniqueAddons) } },
+            success_url: "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url: "https://reach.unchain3d.io/billing/cancel",
         });
-        console.log("Session", session);
 
         return res.json({ url: session.url, sessionId: session.id });
 
     } catch (error: any) {
         console.error("Stripe checkout error:", error);
-
-        return res.status(500).json({
-            message: "Failed to create checkout session",
-            error: error.message,
-        });
+        return res.status(500).json({ message: "Failed to create checkout session", error: error.message });
     }
 };
 
@@ -521,9 +579,127 @@ export const changeCard = async (
 // };
 
 // new 2
+// export const updatePlan = async (req: Request, res: Response) => {
+//     try {
+//         const { subscriptionId, userId, planType, addons } = req.body;
+
+//         /* =========================
+//            Validate base plan
+//         ========================= */
+//         if (!PLANS[planType]) {
+//             return res.status(400).json({ error: "Invalid planType" });
+//         }
+
+//         /* =========================
+//            Validate addons
+//         ========================= */
+//         const validAddons: AddonKey[] = Array.isArray(addons)
+//             ? addons.filter(
+//                 (addon): addon is AddonKey => addon in ADDON_PRICES
+//             )
+//             : [];
+
+//         const requestedAddonPriceIds = new Set(
+//             validAddons.map(a => ADDON_PRICES[a])
+//         );
+
+//         /* =========================
+//            Retrieve subscription
+//         ========================= */
+//         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+//         /* =========================
+//            Identify base plan item
+//         ========================= */
+//         const baseItem = subscription.items.data.find(
+//             item =>
+//                 item.price.id === PLANS.active ||
+//                 item.price.id === PLANS.accelerator
+//         );
+
+//         if (!baseItem) {
+//             return res.status(400).json({
+//                 error: "Base plan item not found in subscription",
+//             });
+//         }
+
+//         /* =========================
+//            Existing addon items
+//         ========================= */
+//         const existingAddonItems = subscription.items.data.filter(
+//             item => item.id !== baseItem.id
+//         );
+
+//         const existingAddonPriceIdToItem = new Map(
+//             existingAddonItems.map(item => [item.price.id, item])
+//         );
+
+//         const items: Stripe.SubscriptionUpdateParams.Item[] = [];
+
+//         /* =========================
+//            1️⃣ Update base plan
+//         ========================= */
+//         items.push({
+//             id: baseItem.id,
+//             price: PLANS[planType],
+//         });
+
+//         /* =========================
+//            2️⃣ Add new addons
+//         ========================= */
+//         for (const priceId of requestedAddonPriceIds) {
+//             if (!existingAddonPriceIdToItem.has(priceId)) {
+//                 items.push({
+//                     price: priceId,
+//                     quantity: 1,
+//                 });
+//             }
+//         }
+
+//         /* =========================
+//            3️⃣ Remove deleted addons
+//         ========================= */
+//         for (const [priceId, item] of existingAddonPriceIdToItem.entries()) {
+//             if (!requestedAddonPriceIds.has(priceId)) {
+//                 items.push({
+//                     id: item.id,
+//                     deleted: true,
+//                 });
+//             }
+//         }
+
+//         /* =========================
+//            Update subscription
+//         ========================= */
+//         await stripe.subscriptions.update(subscriptionId, {
+//             items,
+//             proration_behavior: "create_prorations",
+//             metadata: {
+//                 userId: String(userId),
+//                 basePlan: planType,
+//                 addons: JSON.stringify(validAddons),
+//             },
+//         });
+
+//         return res.status(200).json({
+//             message: "Subscription updated successfully",
+//         });
+
+//     } catch (error: any) {
+//         console.error("Stripe update error:", error);
+
+//         return res.status(500).json({
+//             message: "Failed to update subscription",
+//             error: error.message,
+//         });
+//     }
+// };
+
+// new 3
+
 export const updatePlan = async (req: Request, res: Response) => {
     try {
-        const { subscriptionId, userId, planType, addons } = req.body;
+        const { subscriptionId, userId, cardId, planType, addons } = req.body;
 
         /* =========================
            Validate base plan
@@ -611,7 +787,7 @@ export const updatePlan = async (req: Request, res: Response) => {
         }
 
         /* =========================
-           Update subscription
+           Update subscription in Stripe
         ========================= */
         await stripe.subscriptions.update(subscriptionId, {
             items,
@@ -623,8 +799,18 @@ export const updatePlan = async (req: Request, res: Response) => {
             },
         });
 
+        /* =========================
+           Update CardInfo in MongoDB
+        ========================= */
+        if (cardId) {
+            await CardInfo.findByIdAndUpdate(cardId, {
+                type: planType,
+                addons: validAddons,
+            });
+        }
+
         return res.status(200).json({
-            message: "Subscription updated successfully",
+            message: "Subscription and card updated successfully",
         });
 
     } catch (error: any) {
@@ -640,9 +826,16 @@ export const updatePlan = async (req: Request, res: Response) => {
 export const cancelPlan = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
+        const { cardId } = req.body;
+
+        const plan = await Plan.findOne({
+        userId,
+        cardId,
+        status: "active"
+        });
 
         // 1️⃣ Find the user's active plan
-        const plan = await Plan.findOne({ userId, status: "active" });
+        // old const plan = await Plan.findOne({ userId, status: "active" });
         if (!plan) {
             return res.status(404).json({ message: "No active plan found" });
         }

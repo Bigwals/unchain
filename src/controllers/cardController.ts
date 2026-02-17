@@ -21,6 +21,7 @@ import { Review } from "../models/reviewModel";
 import { MediaIcon } from "../models/mediaIconModel";
 import { verifyToken } from "../utils/jwt";
 import { User } from "../models/userModel";
+import { Plan } from "../models/planModel";
 
 export const createCard = async (req: Request, res: Response) => {
     try {
@@ -254,25 +255,75 @@ export const getAllCards = async (req: Request, res: Response) => {
 };
 
 // old
+// export const getSingleCard = async (req: Request, res: Response) => {
+//     try {
+//         const cardId = req.query.id as string;
+//         const userId = req.query.userId as string | undefined;
+
+//         let user = null;
+
+//         if (userId) {
+//             user = await User.findById(userId);
+//             if (!user) {
+//                 return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+//             }
+//         }
+
+//         // let plan = user?.planAvailed?.trim().toLowerCase();
+//         const plan = await Plan.findOne({
+//             userId,
+//             cardId,
+//             status: "active"
+//          });
+         
+//         let card;
+
+//         if (plan === "Free" || plan === "Reach FREE") {
+//             card = await getFreeCardDetailsById(cardId);
+//         } else {
+//             card = await getCardDetailsById(cardId);
+//         }
+
+//         if (!card) {
+//             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
+//         }
+
+//         return res.status(StatusCode.OK).json({
+//             message: Messages.USER_CARD_FETCHED,
+//             card
+//         });
+
+//     } catch (error: any) {
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+//             message: Messages.INTERNAL_SERVER_ERROR,
+//             error: error.message
+//         });
+//     }
+// }
 export const getSingleCard = async (req: Request, res: Response) => {
     try {
         const cardId = req.query.id as string;
         const userId = req.query.userId as string | undefined;
 
-        let user = null;
-
-        if (userId) {
-            user = await User.findById(userId);
-            if (!user) {
-                return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
-            }
+        if (!cardId) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: "Card ID is required" });
         }
 
-        let plan = user?.planAvailed?.trim().toLowerCase();
+        // 🔹 Find active subscription for THIS card only
+        let activePlan = null;
+
+        if (userId) {
+            activePlan = await Plan.findOne({
+                userId,
+                cardId,
+                status: "active"
+            });
+        }
 
         let card;
 
-        if (plan === "Free" || plan === "Reach FREE") {
+        // 🔹 If no active plan → treat as FREE
+        if (!activePlan) {
             card = await getFreeCardDetailsById(cardId);
         } else {
             card = await getCardDetailsById(cardId);
@@ -288,12 +339,13 @@ export const getSingleCard = async (req: Request, res: Response) => {
         });
 
     } catch (error: any) {
+        console.error("Error in getSingleCard:", error);
         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
             message: Messages.INTERNAL_SERVER_ERROR,
             error: error.message
         });
     }
-}
+};
 
 // new
 // export const getSingleCard = async (req: Request, res: Response): Promise<Response> => {

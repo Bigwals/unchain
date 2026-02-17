@@ -11,7 +11,7 @@ export const generateToken = (payload: object) => {
 }
 
 export const generateRefreshToken = (payload: object) => {
-    return jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '2d' }); // long-lived
+    return jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '2d' }); 
 };
 
 export const verifyToken = (token: string) => {

@@ -8,8 +8,8 @@ const userSchema: Schema = new Schema<IUser>({
     status: { type: Boolean, default: true },
     email: { type: String },
     phoneNumber: { type: String },
-    planAvailed: { type: String },
-    planPrice: { type: Number },
+    // planAvailed: { type: String },
+    // planPrice: { type: Number },
     password: { type: String },
     token: { type: String },
     passwordToken: { type: String },
@@ -28,8 +28,10 @@ const userSchema: Schema = new Schema<IUser>({
         enum: ["admin", "user"],
         default: "user"
     },
-    isPaymentSucceed: { type: Boolean, default: false },
-    isDeleted: { type: Boolean, default: false }
+    // isPaymentSucceed: { type: Boolean, default: false },
+    isDeleted: { type: Boolean, default: false },
+    stripeCustomerId: { type: String },
+
 },
     { timestamps: true }
 );

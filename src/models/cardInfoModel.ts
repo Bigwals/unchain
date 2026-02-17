@@ -20,6 +20,8 @@ const cardInfoSchema = new Schema({
         type: String,
     },
 
+    addons: [{ type: String }],
+
     // ✅ yourInformation
     yourInformation: {
         name: { type: String },
@@ -140,5 +142,13 @@ cardInfoSchema.virtual("seoData", {
     foreignField: "cardId",
     justOne: true,
 });
+
+cardInfoSchema.virtual("subscription", {
+    ref: "Plan",
+    localField: "_id",
+    foreignField: "cardId",
+    justOne: true,
+  });
+  
 
 export const CardInfo = model("CardInfo", cardInfoSchema);

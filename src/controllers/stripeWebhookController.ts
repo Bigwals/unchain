@@ -204,6 +204,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
 
                 const planData = {
                     userId: session.metadata?.userId,
+                    cardId: session.metadata?.cardId,
                     phone: session.metadata?.phone,
                     planType: session.metadata?.basePlan,
                     addons: session.metadata?.addons
@@ -246,13 +247,14 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     { upsert: true }
                 );
 
-                if (session.metadata?.basePlan == 'active') {
-                    await User.findByIdAndUpdate(
-                        session.metadata?.userId,
-                        { $set: { planAvailed: "Reach Active", isPaymentSucceed: true } }
-                    );
-                }
-                else if (session.metadata?.basePlan == 'accelerator') {
+                // if (session.metadata?.basePlan == 'active') {
+                //     await User.findByIdAndUpdate(
+                //         session.metadata?.userId,
+                //         { $set: { planAvailed: "Reach Active", isPaymentSucceed: true } }
+                //     );
+                // }
+                // else 
+                if (session.metadata?.basePlan == 'accelerator') {
                     await User.findByIdAndUpdate(
                         session.metadata?.userId,
                         { $set: { planAvailed: "Reach Accelerator", isPaymentSucceed: true } }

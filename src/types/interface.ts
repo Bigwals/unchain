@@ -24,6 +24,8 @@ export interface IUser extends Document {
     position: string;
     isPaymentSucceed: boolean;
     isDeleted: boolean;
+    stripeCustomerId: String;
+
 }
 
 // // /* ==========================
