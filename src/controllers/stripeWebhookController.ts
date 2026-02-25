@@ -8,6 +8,8 @@ import dotenv from "dotenv";
 import { now } from "mongoose";
 import axios from "axios";
 import { User } from "../models/userModel";
+import { CardInfo } from "../models/cardInfoModel";
+import { normalizePlanName } from "../constants/pricingConfig";
 
 dotenv.config();
 
@@ -202,11 +204,14 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                    Plan DB Payload
                 ============================ */
 
+                const normalizedPlan = normalizePlanName(session.metadata?.basePlan) || session.metadata?.basePlan;
+                const setupFeeCharged = session.metadata?.setupFeeCharged === "true";
+
                 const planData = {
                     userId: session.metadata?.userId,
                     cardId: session.metadata?.cardId,
                     phone: session.metadata?.phone,
-                    planType: session.metadata?.basePlan,
+                    planType: normalizedPlan,
                     addons: session.metadata?.addons
                         ? JSON.parse(session.metadata.addons)
                         : [],
@@ -247,6 +252,20 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     { upsert: true }
                 );
 
+                // ✅ Update card-level subscription state (setup fee is per-card)
+                if (session.metadata?.cardId) {
+                    await CardInfo.findByIdAndUpdate(
+                        session.metadata.cardId,
+                        {
+                            planType: normalizedPlan,
+                            type: normalizedPlan,
+                            subscriptionStartDate: currentPeriodStart,
+                            subscriptionId: subscription.id,  // ✅ SAVE SUBSCRIPTION ID
+                            ...(setupFeeCharged ? { hasPaidSetupFee: true } : {}),
+                        }
+                    );
+                }
+
                 // if (session.metadata?.basePlan == 'active') {
                 //     await User.findByIdAndUpdate(
                 //         session.metadata?.userId,
@@ -254,10 +273,10 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 //     );
                 // }
                 // else 
-                if (session.metadata?.basePlan == 'accelerator') {
+                if (normalizedPlan) {
                     await User.findByIdAndUpdate(
                         session.metadata?.userId,
-                        { $set: { planAvailed: "Reach Accelerator", isPaymentSucceed: true } }
+                        { $set: { planAvailed: normalizedPlan, isPaymentSucceed: true } }
                     );
                 }
                 console.log("✅ Subscription created:", subscription.id);
@@ -345,6 +364,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 };
 
                 const userId = subscription.metadata?.userId;
+                const normalizedPlan = normalizePlanName(subscription.metadata?.basePlan) || subscription.metadata?.basePlan;
 
                 if (!userId) {
                     console.warn("Subscription updated but userId missing in metadata");
@@ -356,7 +376,7 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                     {
                         $set: {
                             subscriptionId: subscription.id,
-                            planType: subscription.metadata?.basePlan,
+                            planType: normalizedPlan,
                             addons: subscription.metadata?.addons
                                 ? JSON.parse(subscription.metadata.addons)
                                 : [],
@@ -370,22 +390,12 @@ export const stripeWebhookHandler = async (req: Request, res: Response) => {
                 );
 
                 // ✅ Update User table
-                if (subscription.metadata.basePlan == 'active') {
+                if (normalizedPlan) {
                     await User.findByIdAndUpdate(
                         userId,
                         {
                             $set: {
-                                planAvailed: "Reach Active",
-                            },
-                        }
-                    );
-                }
-                else if (subscription.metadata.basePlan == 'accelerator') {
-                    await User.findByIdAndUpdate(
-                        userId,
-                        {
-                            $set: {
-                                planAvailed: "Reach Accelerator",
+                                planAvailed: normalizedPlan,
                             },
                         }
                     );

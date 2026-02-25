@@ -10,6 +10,8 @@ import shareRoutes from "./routes/shareRoutes";
 import stripeWebhookRoutes from "./routes/stripeWebhookRoutes";
 import { stripe } from "./config/stripe";
 import { Plan } from "./models/planModel";
+import { CardInfo } from "./models/cardInfoModel";
+import { normalizePlanName } from "./constants/pricingConfig";
 import { now } from "mongoose";
 
 const app = express();
@@ -51,61 +53,169 @@ app.get('/billing/cancel', (req, res) => {
     }
 });
 
+// app.get("/billing/success", async (req, res) => {
+//     try {
+//         console.log("=================================================");
+//         console.log("🔥 BILLING SUCCESS ROUTE HIT");
+
+//         const sessionId = req.query.session_id as string;
+//         console.log("Session ID:", sessionId);
+
+//         if (!sessionId) {
+//             return res.status(400).send("Missing session_id");
+//         }
+
+//         // ⏳ Wait briefly for webhook to process (webhooks are usually instant)
+//         // The webhook handler (stripeWebhookController) will create the Plan record
+//         await new Promise(resolve => setTimeout(resolve, 1000));
+
+//         // 1️⃣ Get Checkout Session
+//         const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+//         // 2️⃣ Get Subscription
+//         const subscription = await stripe.subscriptions.retrieve(
+//             session.subscription as string
+//         );
+
+//         // 3️⃣ Check if Plan already exists (webhook may have already created it)
+//         let plan = await Plan.findOne({ subscriptionId: subscription.id });
+
+//         if (!plan) {
+//             // Fallback: Create it here if webhook hasn't run yet
+//             const invoice = await stripe.invoices.retrieve(
+//                 subscription.latest_invoice as string
+//             );
+//             const primaryLine = invoice.lines.data[0];
+//             const currentPeriodStart = new Date(primaryLine.period.start * 1000);
+//             const currentPeriodEnd = new Date(primaryLine.period.end * 1000);
+
+//             const normalizedPlan = normalizePlanName(session.metadata?.basePlan) || session.metadata?.basePlan;
+//             const setupFeeCharged = session.metadata?.setupFeeCharged === "true";
+
+//             const planData = {
+//                 userId: session.metadata?.userId,
+//                 cardId: session.metadata?.cardId,
+//                 planType: normalizedPlan,
+//                 name: session.customer_details?.name,
+//                 email: session.customer_details?.email,
+//                 phone: session.customer_details?.phone ?? null,
+
+//                 pricePaid: (session.amount_total! / 100).toString(),
+//                 priceId: subscription.items.data[0].price.id,
+
+//                 customerId: session.customer as string,
+//                 subscriptionId: subscription.id,
+//                 status: subscription.status,
+
+//                 currentPeriodStart,
+//                 currentPeriodEnd,
+
+//                 latestInvoice: subscription.latest_invoice as string,
+//                 currency: session.currency,
+//                 paymentMethod: "card",
+//                 addons: session.metadata?.addons ? JSON.parse(session.metadata.addons) : [],
+//             };
+
+//             plan = await Plan.create(planData);
+
+//             // ✅ ALSO UPDATE CARDINFO WITH SUBSCRIPTION ID
+//             if (session.metadata?.cardId) {
+//                 await CardInfo.findByIdAndUpdate(
+//                     session.metadata.cardId,
+//                     {
+//                         planType: normalizedPlan,
+//                         type: normalizedPlan,
+//                         subscriptionId: subscription.id,
+//                         subscriptionStartDate: currentPeriodStart,
+//                         ...(setupFeeCharged ? { hasPaidSetupFee: true } : {}),
+//                     }
+//                 );
+//                 console.log(`✅ Updated CardInfo ${session.metadata.cardId} with subscriptionId`);
+//             }
+//         }
+
+//         res.send("Subscription Success");
+//     } catch (error: any) {
+//         console.error("Billing success error:", error.message);
+//         res.status(500).send("Subscription processing failed");
+//     }
+// });
 app.get("/billing/success", async (req, res) => {
     try {
+        console.log("=================================================");
+        console.log("🔥 BILLING SUCCESS ROUTE HIT");
+
         const sessionId = req.query.session_id as string;
+        console.log("Session ID:", sessionId);
 
         if (!sessionId) {
             return res.status(400).send("Missing session_id");
         }
 
-        // 1️⃣ Get Checkout Session
         const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-        // 2️⃣ Get Subscription
+        if (!session.subscription) {
+            console.log("❌ No subscription found");
+            return res.status(400).send("No subscription created");
+        }
+
         const subscription = await stripe.subscriptions.retrieve(
             session.subscription as string
         );
 
-        // 3️⃣ Prepare data for DB
-        const planData = {
-            userId: session.metadata?.userId,
-            planType: session.metadata?.planType,
-            name: session.customer_details?.name,
-            email: session.customer_details?.email,
-            phone: session.customer_details?.phone ?? null,
+        console.log("✅ Subscription ID:", subscription.id);
 
-            pricePaid: (session.amount_total! / 100).toString(),
-            priceId: subscription.items.data[0].price.id,
+        let plan = await Plan.findOne({ subscriptionId: subscription.id });
 
-            customerId: session.customer as string,
-            subscriptionId: subscription.id,
+        if (!plan) {
+            console.log("⚠️ Plan not found, creating fallback plan");
 
-            status: subscription.status, // active, past_due, canceled
+            const invoice = await stripe.invoices.retrieve(
+                subscription.latest_invoice as string
+            );
 
-            currentPeriodStart: now(),
-            currentPeriodEnd: now(),
-            // currentPeriodStart: new Date(
-            //     subscription?.current_period_start * 1000
-            // ),
-            // currentPeriodEnd: new Date(
-            //     subscription?.current_period_end * 1000
-            // ),
+            const primaryLine = invoice.lines.data[0];
+            const currentPeriodStart = new Date(primaryLine.period.start * 1000);
+            const currentPeriodEnd = new Date(primaryLine.period.end * 1000);
 
-            latestInvoice: subscription.latest_invoice as string,
-            currency: session.currency,
+            plan = await Plan.create({
+                userId: session.metadata?.userId,
+                cardId: session.metadata?.cardId,
+                planType: session.metadata?.basePlan,
+                subscriptionId: subscription.id,
+                status: subscription.status,
+                currentPeriodStart,
+                currentPeriodEnd,
+                customerId: session.customer as string,
+                priceId: subscription.items.data[0].price.id,
+                currency: session.currency,
+            });
 
-            paymentMethod: "card", // optional (can be enhanced later)
-        };
+            console.log("✅ Plan created manually");
+        }
 
-        // 4️⃣ Save to DB
-        await Plan.create(planData);
+        // ✅ ALWAYS UPDATE CARDINFO (IMPORTANT FIX)
+        if (session.metadata?.cardId) {
+            const updatedCard = await CardInfo.findByIdAndUpdate(
+                session.metadata.cardId,
+                {
+                    subscriptionId: subscription.id,
+                    // subscriptionStartDate: new Date(subscription.current_period_start * 1000),
+                    status: subscription.status,
+                },
+                { new: true }
+            );
+
+            console.log("🟢 CARD UPDATED:", updatedCard);
+        } else {
+            console.log("❌ No cardId in metadata");
+        }
 
         res.send("Subscription Success");
+
     } catch (error: any) {
-        console.error("Billing success error:", error.message);
+        console.error("🔥 Billing success error:", error.message);
         res.status(500).send("Subscription processing failed");
     }
 });
-
 export default app;

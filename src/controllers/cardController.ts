@@ -235,15 +235,29 @@ export const getAllCards = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
 
-        const cards = await userCards(userId);
+        const cards = await CardInfo.find({ userId }).lean();
 
         if (!cards || cards.length === 0) {
             return res.status(StatusCode.NOT_FOUND).json({ message: Messages.NOT_FOUND });
         }
 
+        // ✅ Map cards with subscription info
+        const cardsWithSubscription = cards.map(card => ({
+            _id: card._id,
+            cardName: card.cardName,
+            planType: card.planType,
+            subscriptionId: card.subscriptionId,  // ← SUBSCRIPTION ID
+            status: card.status,
+            type: card.type,
+            addons: card.addons,
+            hasPaidSetupFee: card.hasPaidSetupFee,
+            subscriptionStartDate: card.subscriptionStartDate,
+            createdAt: card.createdAt,
+        }));
+
         return res.status(StatusCode.OK).json({
             message: Messages.USER_CARDS_FETCHED,
-            cards
+            cards: cardsWithSubscription
         });
     } catch (error: any) {
         console.error(error);
@@ -430,10 +444,15 @@ export const viewCard = async (req: Request, res: Response) => {
 
         // return res.json({ user });
         // Get correct card based on user’s plan
+        const normalizedUserPlan = user?.planAvailed?.trim().toLowerCase();
+        const normalizedCardPlan = cardDetails?.type?.trim().toLowerCase();
+        const isForeverFree = (plan?: string) =>
+            plan === "forever free" || plan === "free" || plan === "reach free";
+
         let card;
-        if (user && (user.planAvailed === "Free" || user.planAvailed === "Reach FREE")) {
+        if (user && isForeverFree(normalizedUserPlan)) {
             card = await getFreeCardDetailsById(cardId);
-        } else if (cardDetails && (cardDetails.type == "Free")) {
+        } else if (cardDetails && isForeverFree(normalizedCardPlan)) {
             card = await getFreeCardDetailsById(cardId);
         }
         else {

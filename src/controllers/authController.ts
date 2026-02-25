@@ -2,6 +2,7 @@ import { Request, Response } from "express"
 import { loginSchema, registerSchema, verifyOTPSchema } from "../validations/authValidations";
 import { StatusCode } from "../constants/statusCodes";
 import { Messages } from "../constants/responseMessages";
+import { isPaidPlan, normalizePlanName } from "../constants/pricingConfig";
 import { findUser, findUserByEmail } from "../services/userService";
 import { createUser } from "../services/authService";
 import bcrypt from "bcrypt";
@@ -278,7 +279,8 @@ export const login = async (req: Request, res: Response) => {
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.ACCOUNT_NOT_VERIFIED })
         }
 
-        if ((user.planAvailed === "Reach" || user.planAvailed === "Accelerator") && !user.isPaymentSucceed) {
+        const normalizedPlan = normalizePlanName(user.planAvailed);
+        if (normalizedPlan && isPaidPlan(normalizedPlan) && !user.isPaymentSucceed) {
             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.PAYMENT_DID_NOT_SUCCEED })
         }
 

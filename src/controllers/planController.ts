@@ -1,6 +1,7 @@
 import { Request, Response } from "express"
 import { StatusCode } from "../constants/statusCodes";
 import { Messages } from "../constants/responseMessages";
+import { getPricingConfig, getStripePriceId, isPaidPlan, normalizePlanName } from "../constants/pricingConfig";
 import dotenv from "dotenv";
 import { ZodError } from "zod";
 import { cancelUserPlan, saveUserPlan, updateUserPlan } from "../services/planService";
@@ -21,10 +22,7 @@ dotenv.config();
 //     throw new Error("Missing env: REACH_ACTIVE");
 // }
 
-const PLANS: any = {
-    active: process.env.REACH_ACTIVE,
-    accelerator: process.env.REACH_ACCELERATOR,
-};
+// Plan price IDs are sourced from pricingConfig to keep naming consistent.
 
 /* =========================
    Add-on Prices
@@ -156,7 +154,8 @@ export const purchasePlan = async (req: Request, res: Response) => {
     try {
         const { userId, cardId, planType, email, phone } = req.body;
 
-        if (!PLANS[planType]) {
+        const normalizedPlan = normalizePlanName(planType);
+        if (!normalizedPlan) {
             return res.status(400).json({ error: "Invalid plan selected" });
         }
 
@@ -170,18 +169,63 @@ export const purchasePlan = async (req: Request, res: Response) => {
             : [];
         const uniqueAddons = [...new Set(addons)];
 
+        // If the user selects the free plan, no Stripe session is required.
+        if (!isPaidPlan(normalizedPlan)) {
+            await CardInfo.findByIdAndUpdate(cardId, {
+                type: normalizedPlan,
+                planType: normalizedPlan,
+                status: "active",
+                addons: uniqueAddons,
+                subscriptionStartDate: new Date(),
+                subscriptionId: null,  // Free plan has no subscription
+            });
+
+            return res.status(200).json({
+                message: Messages.PLAN_UPDATED,
+                planType: normalizedPlan,
+            });
+        }
+
+        const stripePriceId = getStripePriceId(normalizedPlan);
+        if (!stripePriceId) {
+            return res.status(500).json({ error: "Stripe price ID is missing for the selected plan" });
+        }
+
+        const card = await CardInfo.findById(cardId);
+        if (!card) {
+            return res.status(404).json({ error: "Card not found" });
+        }
+
+        const pricingConfig = getPricingConfig();
+        const shouldChargeSetupFee = !card.hasPaidSetupFee && pricingConfig[normalizedPlan].setupFee > 0;
+
         const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-            { price: PLANS[planType], quantity: 1 },
+            { price: stripePriceId, quantity: 1 },
         ];
         for (const addon of uniqueAddons) {
             lineItems.push({ price: ADDON_PRICES[addon], quantity: 1 });
+        }
+
+        if (shouldChargeSetupFee) {
+            // One-time setup fee (charged only on the first paid plan per card)
+            lineItems.push({
+                price_data: {
+                    currency: "usd",
+                    product_data: {
+                        name: `Setup Fee - ${normalizedPlan}`,
+                    },
+                    unit_amount: pricingConfig[normalizedPlan].setupFee * 100,
+                },
+                quantity: 1,
+            });
         }
 
         /* =========================
            Update Card Plan in DB
         ========================= */
         await CardInfo.findByIdAndUpdate(cardId, {
-            type: planType,
+            type: normalizedPlan,
+            planType: normalizedPlan,
             status: "active",
             addons: uniqueAddons,
         });
@@ -194,10 +238,27 @@ export const purchasePlan = async (req: Request, res: Response) => {
             mode: "subscription",
             line_items: lineItems,
             customer_email: email,
-            metadata: { userId, cardId, phone, basePlan: planType, addons: JSON.stringify(uniqueAddons) },
-            subscription_data: { metadata: { userId, cardId, phone, basePlan: planType, addons: JSON.stringify(uniqueAddons) } },
-            success_url: "https://reach.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url: "https://reach.unchain3d.io/billing/cancel",
+            metadata: {
+                userId,
+                cardId,
+                phone,
+                basePlan: normalizedPlan,
+                addons: JSON.stringify(uniqueAddons),
+                setupFeeCharged: String(shouldChargeSetupFee),
+            },
+            // Setup fee is added only on the first paid plan for a specific card.
+            subscription_data: {
+                metadata: {
+                    userId,
+                    cardId,
+                    phone,
+                    basePlan: normalizedPlan,
+                    addons: JSON.stringify(uniqueAddons),
+                    setupFeeCharged: String(shouldChargeSetupFee),
+                },
+            },
+            success_url: "http://localhost:8080/billing/success?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url: "http://localhost:8080/billing/cancel",
         });
 
         return res.json({ url: session.url, sessionId: session.id });
@@ -699,13 +760,37 @@ export const changeCard = async (
 
 export const updatePlan = async (req: Request, res: Response) => {
     try {
-        const { subscriptionId, userId, cardId, planType, addons } = req.body;
+        const userId = (req as any).user.id;
+        const { cardId, planType, addons, paymentMethodId } = req.body;
+
+        /* =========================
+           Fetch subscriptionId from card
+        ========================= */
+        const card = await CardInfo.findById(cardId);
+        if (!card) {
+            return res.status(404).json({ error: "Card not found" });
+        }
+
+        const subscriptionId = card.subscriptionId;
+        if (!subscriptionId) {
+            return res.status(400).json({ error: "This card does not have an active subscription" });
+        }
 
         /* =========================
            Validate base plan
         ========================= */
-        if (!PLANS[planType]) {
+        const normalizedPlan = normalizePlanName(planType);
+        if (!normalizedPlan) {
             return res.status(400).json({ error: "Invalid planType" });
+        }
+
+        if (!isPaidPlan(normalizedPlan)) {
+            return res.status(400).json({ error: "Free plan cannot be updated via subscription" });
+        }
+
+        const stripePriceId = getStripePriceId(normalizedPlan);
+        if (!stripePriceId) {
+            return res.status(500).json({ error: "Stripe price ID is missing for the selected plan" });
         }
 
         /* =========================
@@ -727,12 +812,37 @@ export const updatePlan = async (req: Request, res: Response) => {
         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
         /* =========================
+           🔑 UPDATE PAYMENT METHOD (if provided)
+        ========================= */
+        if (paymentMethodId) {
+            // 1️⃣ Attach payment method to customer
+            await stripe.paymentMethods.attach(paymentMethodId, {
+                customer: subscription.customer as string,
+            });
+
+            // 2️⃣ Set as default payment method for customer
+            await stripe.customers.update(subscription.customer as string, {
+                invoice_settings: {
+                    default_payment_method: paymentMethodId,
+                },
+            });
+
+            // 3️⃣ Set as default for this subscription
+            await stripe.subscriptions.update(subscriptionId, {
+                default_payment_method: paymentMethodId,
+            });
+
+            console.log(`✅ Payment method updated to: ${paymentMethodId}`);
+        }
+
+        /* =========================
            Identify base plan item
         ========================= */
+        const growthPriceId = getStripePriceId("Growth");
+        const proPriceId = getStripePriceId("Pro");
+
         const baseItem = subscription.items.data.find(
-            item =>
-                item.price.id === PLANS.active ||
-                item.price.id === PLANS.accelerator
+            item => item.price.id === growthPriceId || item.price.id === proPriceId
         );
 
         if (!baseItem) {
@@ -759,7 +869,7 @@ export const updatePlan = async (req: Request, res: Response) => {
         ========================= */
         items.push({
             id: baseItem.id,
-            price: PLANS[planType],
+            price: stripePriceId,
         });
 
         /* =========================
@@ -791,10 +901,11 @@ export const updatePlan = async (req: Request, res: Response) => {
         ========================= */
         await stripe.subscriptions.update(subscriptionId, {
             items,
-            proration_behavior: "create_prorations",
+            proration_behavior: "always_invoice", // ✅ Immediately charges with proration
             metadata: {
                 userId: String(userId),
-                basePlan: planType,
+                ...(cardId ? { cardId: String(cardId) } : {}),
+                basePlan: normalizedPlan,
                 addons: JSON.stringify(validAddons),
             },
         });
@@ -804,13 +915,28 @@ export const updatePlan = async (req: Request, res: Response) => {
         ========================= */
         if (cardId) {
             await CardInfo.findByIdAndUpdate(cardId, {
-                type: planType,
+                type: normalizedPlan,
+                planType: normalizedPlan,
                 addons: validAddons,
             });
         }
 
+        /* =========================
+           Update Plan in MongoDB
+        ========================= */
+        await Plan.findOneAndUpdate(
+            { subscriptionId },
+            {
+                planType: normalizedPlan,
+                addons: validAddons,
+                updatedAt: new Date(),
+            }
+        );
+
         return res.status(200).json({
             message: "Subscription and card updated successfully",
+            planType: normalizedPlan,
+            addons: validAddons,
         });
 
     } catch (error: any) {
@@ -828,38 +954,41 @@ export const cancelPlan = async (req: Request, res: Response) => {
         const userId = (req as any).user.id;
         const { cardId } = req.body;
 
-        const plan = await Plan.findOne({
-        userId,
-        cardId,
-        status: "active"
-        });
+        /* =========================
+           Fetch card and get subscriptionId
+        ========================= */
+        const card = await CardInfo.findById(cardId);
+        if (!card) {
+            return res.status(404).json({ message: "Card not found" });
+        }
 
-        // 1️⃣ Find the user's active plan
-        // old const plan = await Plan.findOne({ userId, status: "active" });
-        if (!plan) {
-            return res.status(404).json({ message: "No active plan found" });
+        const subscriptionId = card.subscriptionId;
+        if (!subscriptionId) {
+            return res.status(400).json({ message: "This card does not have an active subscription" });
         }
 
         // 2️⃣ Cancel subscription at period end in Stripe
-        await stripe.subscriptions.update(plan.subscriptionId as string, {
+        await stripe.subscriptions.update(subscriptionId as string, {
             cancel_at_period_end: true,
         });
 
-        // 3️⃣ Update DB to mark as "will cancel" but keep access until period end
-        await Plan.updateOne(
-            { subscriptionId: plan.subscriptionId },
-            {
-                $set: {
-                    status: "canceling",  // use a new status to indicate pending cancellation
-                    cancelAt: plan.currentPeriodEnd, // store the end date for reference
-                    updatedAt: new Date(),
-                },
-            }
-        );
+        // 3️⃣ Update DB to mark plan as "will cancel"
+        const plan = await Plan.findOne({ subscriptionId, status: "active" });
+        if (plan) {
+            await Plan.updateOne(
+                { subscriptionId },
+                {
+                    $set: {
+                        status: "canceling",  // use a new status to indicate pending cancellation
+                        cancelAt: plan.currentPeriodEnd, // store the end date for reference
+                        updatedAt: new Date(),
+                    },
+                }
+            );
+        }
 
         return res.status(200).json({
             message: "Your plan will be canceled at the end of the current billing period",
-            plan,
         });
     } catch (error: any) {
         console.error("Cancel plan error:", error);
@@ -893,3 +1022,285 @@ export const fetchCard = async (req: Request, res: Response) => {
         });
     }
 }
+
+/* =========================
+   🔑 CREATE SETUP INTENT (for adding new card)
+========================= */
+export const createSetupIntent = async (req: Request, res: Response) => {
+    try {
+        const userId = (req as any).user.id;
+        const { cardId } = req.body;
+
+        // Get existing subscription to find customer
+        const card = await CardInfo.findById(cardId);
+        if (!card || !card.subscriptionId) {
+            return res.status(404).json({ error: "Card or subscription not found" });
+        }
+
+        const subscription = await stripe.subscriptions.retrieve(card.subscriptionId);
+        const customerId = subscription.customer as string;
+
+        // Create Setup Intent for future payments
+        const setupIntent = await stripe.setupIntents.create({
+            customer: customerId,
+            payment_method_types: ['card'],
+            metadata: {
+                userId,
+                cardId,
+            },
+        });
+
+        return res.status(200).json({
+            clientSecret: setupIntent.client_secret,
+            setupIntentId: setupIntent.id,
+        });
+
+    } catch (error: any) {
+        console.error("Setup intent error:", error);
+        return res.status(500).json({
+            message: "Failed to create setup intent",
+            error: error.message,
+        });
+    }
+};
+
+/* =========================
+   💳 GET ALL PAYMENT METHODS (list user's saved cards)
+========================= */
+export const getPaymentMethods = async (req: Request, res: Response) => {
+    try {
+        const { cardId } = req.query;
+
+        const card = await CardInfo.findById(cardId);
+        if (!card || !card.subscriptionId) {
+            return res.status(404).json({ error: "Card or subscription not found" });
+        }
+
+        const subscription = await stripe.subscriptions.retrieve(card.subscriptionId);
+        const customerId = subscription.customer as string;
+
+        // Get all payment methods for this customer
+        const paymentMethods = await stripe.paymentMethods.list({
+            customer: customerId,
+            type: 'card',
+        });
+
+        // Get current default payment method
+        const customer = await stripe.customers.retrieve(customerId) as Stripe.Customer;
+        const defaultPaymentMethodId = 
+            typeof customer.invoice_settings?.default_payment_method === 'string'
+                ? customer.invoice_settings.default_payment_method
+                : customer.invoice_settings?.default_payment_method?.id || null;
+
+        const cards = paymentMethods.data.map(pm => ({
+            id: pm.id,
+            brand: pm.card?.brand,
+            last4: pm.card?.last4,
+            expMonth: pm.card?.exp_month,
+            expYear: pm.card?.exp_year,
+            isDefault: pm.id === defaultPaymentMethodId,
+        }));
+
+        return res.status(200).json({ cards });
+
+    } catch (error: any) {
+        console.error("Get payment methods error:", error);
+        return res.status(500).json({
+            message: "Failed to fetch payment methods",
+            error: error.message,
+        });
+    }
+};
+
+/* =========================
+   🎯 PURCHASE WITH EXISTING PAYMENT METHOD
+   (Direct subscription creation without checkout)
+========================= */
+export const purchaseWithPaymentMethod = async (req: Request, res: Response) => {
+    try {
+        const userId = (req as any).user.id;
+        const {
+            cardId,
+            planType,
+            addons = [],
+            email,
+            phone,
+            paymentMethodId,
+        } = req.body;
+
+        /* =========================
+           1️⃣ Validate Plan
+           ========================= */
+        const normalizedPlan = normalizePlanName(planType);
+        if (!normalizedPlan) {
+            return res.status(400).json({ error: "Invalid planType" });
+        }
+
+        if (!isPaidPlan(normalizedPlan)) {
+            return res.status(400).json({ error: "Cannot use payment method for free plan" });
+        }
+
+        const stripePriceId = getStripePriceId(normalizedPlan);
+        if (!stripePriceId) {
+            return res.status(500).json({ error: "Stripe price ID missing for the selected plan" });
+        }
+
+        /* =========================
+            Validate Addons
+           ========================= */
+        const validAddons: AddonKey[] = Array.isArray(addons)
+            ? addons.filter((addon): addon is AddonKey => addon in ADDON_PRICES)
+            : [];
+
+        const uniqueAddons = [...new Set(validAddons)];
+
+        /* =========================
+            Validate Payment Method
+           ========================= */
+        if (!paymentMethodId) {
+            return res.status(400).json({ error: "Payment method ID required" });
+        }
+
+        const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
+        const customerId = paymentMethod.customer as string;
+
+        if (!customerId) {
+            return res.status(400).json({ error: "Payment method not attached to customer" });
+        }
+
+        /* =========================
+            Check Card & Setup Fee
+           ========================= */
+        const card = await CardInfo.findById(cardId);
+        if (!card) {
+            return res.status(404).json({ error: "Card not found" });
+        }
+
+        const pricingConfig = getPricingConfig();
+        const shouldChargeSetupFee = !card.hasPaidSetupFee && pricingConfig[normalizedPlan].setupFee > 0;
+
+        /* =========================
+            Build Subscription Items
+           ========================= */
+        const items: Stripe.SubscriptionCreateParams.Item[] = [
+            {
+                price: stripePriceId,
+            },
+        ];
+
+        // Add addons
+        for (const addon of uniqueAddons) {
+            items.push({
+                price: ADDON_PRICES[addon],
+            });
+        }
+
+        /* =========================
+            Create Subscription 
+           ========================= */
+        const subscription = await stripe.subscriptions.create({
+            customer: customerId,
+            default_payment_method: paymentMethodId,
+            items,
+            metadata: {
+                userId,
+                cardId,
+                planType: normalizedPlan,
+                addons: JSON.stringify(uniqueAddons),
+                setupFeeCharged: String(shouldChargeSetupFee),
+            },
+        });
+
+        /* =========================
+           6.5️⃣ Add Setup Fee (if needed) - as separate invoice item
+        ========================= */
+        if (shouldChargeSetupFee) {
+            await stripe.invoiceItems.create({
+                customer: customerId,
+                amount: pricingConfig[normalizedPlan].setupFee * 100,
+                currency: 'usd',
+                description: `Setup Fee - ${normalizedPlan}`,
+                subscription: subscription.id,
+            });
+            console.log(`✅ Setup fee added to subscription: ${subscription.id}`);
+        }
+
+        console.log(`✅ Subscription created: ${subscription.id} with payment method ${paymentMethodId}`);
+
+        /* =========================
+           7️⃣ Save to Database
+        ========================= */
+        const planData = {
+            userId,
+            cardId,
+            planType: normalizedPlan,
+            subscriptionId: subscription.id,
+            customerId,
+            status: subscription.status,
+            addons: uniqueAddons,
+            email,
+            phone,
+            pricePaid: (subscription.items.data[0].price.unit_amount! / 100).toString(),
+            priceId: subscription.items.data[0].price.id,
+            currentPeriodStart: new Date(),
+            currentPeriodEnd: new Date(),
+            latestInvoice: subscription.latest_invoice as string,
+            currency: 'usd',
+            paymentMethod: 'card',
+            paymentMethodId: paymentMethodId,
+            cancelAt: null,
+            updatedAt: new Date(),
+        };
+
+        await Plan.create(planData);
+
+        /* =========================
+           8️⃣ Update CardInfo
+        ========================= */
+        const invoiceData = await stripe.invoices.retrieve(
+            subscription.latest_invoice as string
+        );
+        const primaryLine = invoiceData.lines.data[0];
+        const currentPeriodStart = new Date(primaryLine.period.start * 1000);
+        const currentPeriodEnd = new Date(primaryLine.period.end * 1000);
+
+        await CardInfo.findByIdAndUpdate(cardId, {
+            planType: normalizedPlan,
+            type: normalizedPlan,
+            subscriptionId: subscription.id,
+            addons: uniqueAddons,
+            hasPaidSetupFee: shouldChargeSetupFee,
+            subscriptionStartDate: currentPeriodStart,
+            status: 'active',
+        });
+
+        console.log(`✅ CardInfo updated for card: ${cardId}`);
+
+        /* =========================
+           9️⃣ Update User
+        ========================= */
+        const { User } = require("../models/userModel");
+        await User.findByIdAndUpdate(userId, {
+            planAvailed: normalizedPlan,
+            isPaymentSucceed: true,
+        });
+
+        console.log(`✅ User updated: ${userId}`);
+
+        return res.status(200).json({
+            message: "Subscription created successfully with existing payment method",
+            subscriptionId: subscription.id,
+            planType: normalizedPlan,
+            addons: uniqueAddons,
+            status: subscription.status,
+            amount: subscription.items.data[0].price.unit_amount! / 100,
+        });
+
+    } catch (error: any) {
+        console.error("Purchase with payment method error:", error);
+        return res.status(500).json({
+            message: "Failed to create subscription",
+            error: error.message,
+        });
+    }
+};

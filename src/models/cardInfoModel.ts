@@ -11,6 +11,12 @@ const cardInfoSchema = new Schema({
         type: String
     },
 
+    // Per-card subscription metadata
+    planType: { type: String },
+    subscriptionId: { type: String, default: null },
+    hasPaidSetupFee: { type: Boolean, default: false },
+    subscriptionStartDate: { type: Date },
+
     status: {
         type: String,
         default: "active"

@@ -483,11 +483,13 @@ export const getAllUsersCount = async (req: Request, res: Response) => {
         const usersCount = await User.countDocuments();
 
         // Free users
-        const freeUsersCount = await User.countDocuments({ planAvailed: "Free" });
+        const freeUsersCount = await User.countDocuments({
+            planAvailed: { $in: ["Forever Free", "Free", "Reach FREE"] }
+        });
 
-        // Premium users (Active OR Accelerator)
+        // Premium users (Growth OR Pro)
         const premiumUsersCount = await User.countDocuments({
-            planAvailed: { $in: ["Active", "Accelerator"] }
+            planAvailed: { $in: ["Growth", "Pro", "Active", "Accelerator", "Reach Active", "Reach Accelerator"] }
         });
 
         return res.status(200).json({
