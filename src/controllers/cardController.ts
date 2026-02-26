@@ -246,13 +246,15 @@ export const getAllCards = async (req: Request, res: Response) => {
             _id: card._id,
             cardName: card.cardName,
             planType: card.planType,
-            subscriptionId: card.subscriptionId,  // ← SUBSCRIPTION ID
+            subscriptionId: card.subscriptionId,
             status: card.status,
             type: card.type,
             addons: card.addons,
             hasPaidSetupFee: card.hasPaidSetupFee,
             subscriptionStartDate: card.subscriptionStartDate,
             createdAt: card.createdAt,
+            isCanceling: card.isCanceling || false,   
+            cancelAt: card.cancelAt || null,          
         }));
 
         return res.status(StatusCode.OK).json({

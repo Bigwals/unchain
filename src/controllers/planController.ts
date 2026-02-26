@@ -949,14 +949,59 @@ export const updatePlan = async (req: Request, res: Response) => {
     }
 };
 
+// export const cancelPlan = async (req: Request, res: Response) => {
+//     try {
+//         const userId = (req as any).user.id;
+//         const { cardId } = req.body;
+
+//         /* =========================
+//            Fetch card and get subscriptionId
+//         ========================= */
+//         const card = await CardInfo.findById(cardId);
+//         if (!card) {
+//             return res.status(404).json({ message: "Card not found" });
+//         }
+
+//         const subscriptionId = card.subscriptionId;
+//         if (!subscriptionId) {
+//             return res.status(400).json({ message: "This card does not have an active subscription" });
+//         }
+
+//         // 2️⃣ Cancel subscription at period end in Stripe
+//         await stripe.subscriptions.update(subscriptionId as string, {
+//             cancel_at_period_end: true,
+//         });
+
+//         // 3️⃣ Update DB to mark plan as "will cancel"
+//         const plan = await Plan.findOne({ subscriptionId, status: "active" });
+//         if (plan) {
+//             await Plan.updateOne(
+//                 { subscriptionId },
+//                 {
+//                     $set: {
+//                         status: "canceling",  // use a new status to indicate pending cancellation
+//                         cancelAt: plan.currentPeriodEnd, // store the end date for reference
+//                         updatedAt: new Date(),
+//                     },
+//                 }
+//             );
+//         }
+
+//         return res.status(200).json({
+//             message: "Your plan will be canceled at the end of the current billing period",
+//         });
+//     } catch (error: any) {
+//         console.error("Cancel plan error:", error);
+//         return res.status(500).json({ message: "Failed to cancel plan", error: error.message });
+//     }
+// };
+
 export const cancelPlan = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
         const { cardId } = req.body;
 
-        /* =========================
-           Fetch card and get subscriptionId
-        ========================= */
+        // 1️⃣ Fetch card
         const card = await CardInfo.findById(cardId);
         if (!card) {
             return res.status(404).json({ message: "Card not found" });
@@ -967,34 +1012,49 @@ export const cancelPlan = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "This card does not have an active subscription" });
         }
 
-        // 2️⃣ Cancel subscription at period end in Stripe
-        await stripe.subscriptions.update(subscriptionId as string, {
+        // 2️⃣ Prevent double cancellation
+        if (card.isCanceling) {
+            return res.status(400).json({ message: "This plan is already set to cancel at the end of the period" });
+        }
+
+        // 3️⃣ Cancel subscription at period end in Stripe
+        await stripe.subscriptions.update(subscriptionId, {
             cancel_at_period_end: true,
         });
 
-        // 3️⃣ Update DB to mark plan as "will cancel"
+        // 4️⃣ Update Plan in DB (old working logic)
         const plan = await Plan.findOne({ subscriptionId, status: "active" });
         if (plan) {
             await Plan.updateOne(
                 { subscriptionId },
                 {
                     $set: {
-                        status: "canceling",  // use a new status to indicate pending cancellation
-                        cancelAt: plan.currentPeriodEnd, // store the end date for reference
+                        status: "canceling",
+                        cancelAt: plan.currentPeriodEnd || new Date(),
                         updatedAt: new Date(),
                     },
                 }
             );
         }
 
+        // 5️⃣ Update card info with cancel flag
+        await CardInfo.findByIdAndUpdate(cardId, {
+            isCanceling: true,
+            cancelAt: plan?.currentPeriodEnd || new Date(),
+        });
+
+        // 6️⃣ Respond
         return res.status(200).json({
             message: "Your plan will be canceled at the end of the current billing period",
+            cancelAt: plan?.currentPeriodEnd || new Date(),
+            isCanceling: true
         });
     } catch (error: any) {
         console.error("Cancel plan error:", error);
         return res.status(500).json({ message: "Failed to cancel plan", error: error.message });
     }
 };
+
 
 export const fetchCard = async (req: Request, res: Response) => {
     try {

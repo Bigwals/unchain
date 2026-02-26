@@ -78,7 +78,8 @@ const cardInfoSchema = new Schema({
         metaDescription: { type: String },
         keywords: [{ type: String }]
     },
-
+    isCanceling: { type: Boolean, default: false },
+    cancelAt: { type: Date, default: null },
     // ✅ Virtual references
     isDeleted: { type: Boolean, default: false }
 }, {
