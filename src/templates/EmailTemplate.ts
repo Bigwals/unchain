@@ -18,6 +18,7 @@ export const tokenEmailTemplate = (firstName: string, token: string) => {
   `;
 };
 
+
 export const passwordTokenEmailTemplate = (firstName: string, token: string) => {
   const verifyUrl = `https://reach.unchain3d.io/new-password?token=${encodeURIComponent(token)}`;
 
