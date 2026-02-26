@@ -257,8 +257,8 @@ export const purchasePlan = async (req: Request, res: Response) => {
                     setupFeeCharged: String(shouldChargeSetupFee),
                 },
             },
-            success_url: "http://localhost:8080/billing/success?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url: "http://localhost:8080/billing/cancel",
+            success_url: "https://test.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url: "https://test.unchain3d.io/billing/cancel",
         });
 
         return res.json({ url: session.url, sessionId: session.id });
@@ -1255,8 +1255,8 @@ export const purchaseWithPaymentMethod = async (req: Request, res: Response) => 
         await Plan.create(planData);
 
         /* =========================
-           8️⃣ Update CardInfo
-        ========================= */
+            Update CardInfo
+           ========================= */
         const invoiceData = await stripe.invoices.retrieve(
             subscription.latest_invoice as string
         );
