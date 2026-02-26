@@ -1,5 +1,5 @@
 export const tokenEmailTemplate = (firstName: string, token: string) => {
-  const verifyUrl = `https://reach.unchain3d.io/verify-email?token=${encodeURIComponent(token)}`;
+  const verifyUrl = `https://famous-daifuku-36b007.netlify.app/verify-email?token=${encodeURIComponent(token)}`;
   // const verifyUrl = `http://localhost:3000/verify-email?token=${encodeURIComponent(token)}`;
    
   return `
