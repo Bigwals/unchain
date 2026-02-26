@@ -12,6 +12,8 @@ import { generateRefreshToken, generateToken, verifyRefreshToken } from "../util
 import { deleteEmailToken, deleteForgotPasswordToken, generateOtp } from "../utils/otp";
 import { sendOtpEmail, sendForgotPasswordEmail } from "../utils/mailer";
 import { randomUUID } from "crypto";
+import { CardInfo } from "../models/cardInfoModel";
+import { User } from "../models/userModel";
 import axios from "axios";
 import mongoose from "mongoose";
 
@@ -88,8 +90,6 @@ export const register = async (req: Request, res: Response) => {
             token,
             otpExpiresAt
         );
-
-        // ✅ Send OTP email
         await sendOtpEmail(user.email, user.firstName, user.token);
 
         // ✅ Prepare payload for webhook
@@ -134,46 +134,117 @@ export const register = async (req: Request, res: Response) => {
     }
 };
 
-export const verifyEmail = async (req: Request, res: Response): Promise<any> => {
-    try {
-        const token = req?.query?.token;
+// export const verifyEmail = async (req: Request, res: Response): Promise<any> => {
+//     try {
+//         const token = req?.query?.token;
 
-        // if (typeof token !== "string") {
-        //     return res.status(400).json({ message: "Invalid or missing token" });
-        // }
+//         // if (typeof token !== "string") {
+//         //     return res.status(400).json({ message: "Invalid or missing token" });
+//         // }
 
-        // return res.json({ token: token });
-        const user = await findUser("token", token as string);
+//         // return res.json({ token: token });
+//         const user = await findUser("token", token as string);
         
-        if (!user || user?.token != token) {
-            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OTP });
-        }
+//         if (!user || user?.token != token) {
+//             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OTP });
+//         }
 
-        if (new Date(user?.otpExpiresAt).getTime() < Date.now()) {
-            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
-        }
+//         if (new Date(user?.otpExpiresAt).getTime() < Date.now()) {
+//             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
+//         }
 
-        const tokenGenerate = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
-        const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
-        await deleteEmailToken(token, refreshTokenGenerate);
-        return res.status(StatusCode.OK).json(
-            {
-                message: Messages.EMAIL_VERIFIED_SUCCESS,
-                user: user,
-                token: tokenGenerate,
-                refreshToken: refreshTokenGenerate,
-            }
-        );
-    } catch (error: any) {
-        if (error instanceof ZodError) {
+//         const tokenGenerate = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
+//         const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
+//         await deleteEmailToken(token, refreshTokenGenerate);
+//         return res.status(StatusCode.OK).json(
+//             {
+//                 message: Messages.EMAIL_VERIFIED_SUCCESS,
+//                 user: user,
+//                 token: tokenGenerate,
+//                 refreshToken: refreshTokenGenerate,
+//             }
+//         );
+//     } catch (error: any) {
+//         if (error instanceof ZodError) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: error.issues.map(e => e.message)
+//             });
+//         }
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+//     }
+// }
+export const verifyEmail = async (req: Request, res: Response) => {
+    try {
+        const token = req.query.token;
+
+        if (typeof token !== "string") {
             return res.status(StatusCode.BAD_REQUEST).json({
-                message: error.issues.map(e => e.message)
+                message: "Invalid or missing token",
             });
         }
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
-    }
-}
 
+        const user = await findUser("token", token);
+
+        if (!user) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: Messages.INVALID_OTP,
+            });
+        }
+
+        if (!user.otpExpiresAt || new Date(user.otpExpiresAt).getTime() < Date.now()) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: Messages.EXPIRED_OTP,
+            });
+        }
+
+        // Mark email verified
+        await User.findByIdAndUpdate(user._id, {
+            $set: { otpVerified: true, token: null, otpExpiresAt: null },
+        });
+
+        
+        const userId = new mongoose.Types.ObjectId(user._id as string) ; 
+        await CardInfo.updateOne(
+            { userId, type: "Forever Free" },
+            {
+                $setOnInsert: {
+                    userId,
+                    cardName: "New Card",
+                    type: "Forever Free",
+                    planType: "Forever Free",
+                    status: "active",
+                },
+            },
+            { upsert: true }
+        );
+
+        // Generate JWT tokens
+        const accessToken = generateToken({
+            id: user._id,
+            email: user.email,
+            role: user.role,
+            phoneNo: user.phoneNumber,
+        });
+
+        const refreshToken = generateRefreshToken({
+            id: user._id,
+            email: user.email,
+            role: user.role,
+            phoneNo: user.phoneNumber,
+        });
+
+        return res.status(StatusCode.OK).json({
+            message: Messages.EMAIL_VERIFIED_SUCCESS,
+            token: accessToken,
+            refreshToken: refreshToken,
+        });
+    } catch (error) {
+        console.error("Verify email error:", error);
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+            message: Messages.INTERNAL_SERVER_ERROR,
+        });
+    }
+};
 export const verifyPasswordToken = async (req: Request, res: Response): Promise<any> => {
     try {
         const token = req?.query?.token;

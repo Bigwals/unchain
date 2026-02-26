@@ -1,5 +1,6 @@
 export const tokenEmailTemplate = (firstName: string, token: string) => {
   const verifyUrl = `https://reach.unchain3d.io/verify-email?token=${encodeURIComponent(token)}`;
+  // const verifyUrl = `http://localhost:3000/verify-email?token=${encodeURIComponent(token)}`;
    
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; background-color: #f9f9f9; text-align: center;">
