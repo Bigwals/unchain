@@ -1,6 +1,6 @@
 import express from "express";
 import {
-    createCard, updateCard, getAllCards, getSingleCard, deleteCard, deleteMedia, updateStatus
+    createCard, updateCard, getAllCards, getSingleCard, deleteCard, deleteMedia, updateStatus, viewCard
 } from "../controllers/cardController";
 import { authenticate } from "../middlewares/authMiddleware";
 import { upload } from "../middlewares/uploads";

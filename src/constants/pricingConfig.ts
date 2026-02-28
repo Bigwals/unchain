@@ -1,4 +1,4 @@
-type PlanName = "Forever Free" | "Growth" | "Pro";
+type PlanName = "Forever forever free" | "Growth" | "Pro";
 
 type PlanConfig = {
     monthly: number;
@@ -9,7 +9,7 @@ type PlanConfig = {
 // Central pricing configuration function to dynamically read environment variables at request time.
 export const getPricingConfig = (): Record<PlanName, PlanConfig> => {
     return {
-        "Forever Free": { monthly: 0, setupFee: 0, stripePriceId: null },
+        "Forever forever free": { monthly: 0, setupFee: 0, stripePriceId: null },
         "Growth": { monthly: 47, setupFee: 97, stripePriceId: process.env.REACH_ACTIVE || null },
         "Pro": { monthly: 497, setupFee: 497, stripePriceId: process.env.REACH_ACCELERATOR || null },
     };
@@ -17,9 +17,9 @@ export const getPricingConfig = (): Record<PlanName, PlanConfig> => {
 
 // Backward-compatible aliases to avoid breaking existing clients.
 const PLAN_ALIASES: Record<string, PlanName> = {
-    "forever free": "Forever Free",
-    "foreverfree": "Forever Free",
-    "free": "Forever Free",
+    "forever forever free": "Forever forever free",
+    "foreverforever free": "Forever forever free",
+    "forever free": "Forever forever free",
     "growth": "Growth",
     "active": "Growth",
     "pro": "Pro",

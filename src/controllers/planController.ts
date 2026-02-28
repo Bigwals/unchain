@@ -150,10 +150,130 @@ type AddonKey = keyof typeof ADDON_PRICES;
 //         });
 //     }
 // };
+// export const purchasePlan = async (req: Request, res: Response) => {
+//     try {
+//         const { userId, cardId, planType, email, phone } = req.body;
+
+//         const normalizedPlan = normalizePlanName(planType);
+//         if (!normalizedPlan) {
+//             return res.status(400).json({ error: "Invalid plan selected" });
+//         }
+
+//         if (!email) {
+//             return res.status(400).json({ error: "Email is required" });
+//         }
+
+//         const rawAddons: unknown = req.body.addons;
+//         const addons: AddonKey[] = Array.isArray(rawAddons)
+//             ? rawAddons.filter((addon): addon is AddonKey => addon in ADDON_PRICES)
+//             : [];
+//         const uniqueAddons = [...new Set(addons)];
+
+//         // If the user selects the forever free plan, no Stripe session is required.
+//         if (!isPaidPlan(normalizedPlan)) {
+//             await CardInfo.findByIdAndUpdate(cardId, {
+//                 type: normalizedPlan,
+//                 planType: normalizedPlan,
+//                 status: "active",
+//                 addons: uniqueAddons,
+//                 subscriptionStartDate: new Date(),
+//                 subscriptionId: null,  // forever free plan has no subscription
+//             });
+
+//             return res.status(200).json({
+//                 message: Messages.PLAN_UPDATED,
+//                 planType: normalizedPlan,
+//             });
+//         }
+
+//         const stripePriceId = getStripePriceId(normalizedPlan);
+//         if (!stripePriceId) {
+//             return res.status(500).json({ error: "Stripe price ID is missing for the selected plan" });
+//         }
+
+//         const card = await CardInfo.findById(cardId);
+//         if (!card) {
+//             return res.status(404).json({ error: "Card not found" });
+//         }
+
+//         const pricingConfig = getPricingConfig();
+//         const shouldChargeSetupFee = !card.hasPaidSetupFee && pricingConfig[normalizedPlan].setupFee > 0;
+
+//         const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+//             { price: stripePriceId, quantity: 1 },
+//         ];
+//         for (const addon of uniqueAddons) {
+//             lineItems.push({ price: ADDON_PRICES[addon], quantity: 1 });
+//         }
+
+//         if (shouldChargeSetupFee) {
+//             // One-time setup fee (charged only on the first paid plan per card)
+//             lineItems.push({
+//                 price_data: {
+//                     currency: "usd",
+//                     product_data: {
+//                         name: `Setup Fee - ${normalizedPlan}`,
+//                     },
+//                     unit_amount: pricingConfig[normalizedPlan].setupFee * 100,
+//                 },
+//                 quantity: 1,
+//             });
+//         }
+
+//         /* =========================
+//            Update Card Plan in DB
+//         ========================= */
+//         await CardInfo.findByIdAndUpdate(cardId, {
+//             type: normalizedPlan,
+//             planType: normalizedPlan,
+//             status: "active",
+//             addons: uniqueAddons,
+//         });
+        
+
+//         /* =========================
+//            Stripe Checkout
+//         ========================= */
+//         const session = await stripe.checkout.sessions.create({
+//             mode: "subscription",
+//             line_items: lineItems,
+//             customer_email: email,
+//             metadata: {
+//                 userId,
+//                 cardId,
+//                 phone,
+//                 basePlan: normalizedPlan,
+//                 addons: JSON.stringify(uniqueAddons),
+//                 setupFeeCharged: String(shouldChargeSetupFee),
+//             },
+//             // Setup fee is added only on the first paid plan for a specific card.
+//             subscription_data: {
+//                 metadata: {
+//                     userId,
+//                     cardId,
+//                     phone,
+//                     basePlan: normalizedPlan,
+//                     addons: JSON.stringify(uniqueAddons),
+//                     setupFeeCharged: String(shouldChargeSetupFee),
+//                 },
+//             },
+//             success_url: "https://test.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
+//             cancel_url: "https://test.unchain3d.io/billing/cancel",
+//         });
+
+//         return res.json({ url: session.url, sessionId: session.id });
+
+//     } catch (error: any) {
+//         console.error("Stripe checkout error:", error);
+//         return res.status(500).json({ message: "Failed to create checkout session", error: error.message });
+//     }
+// };
+
 export const purchasePlan = async (req: Request, res: Response) => {
     try {
         const { userId, cardId, planType, email, phone } = req.body;
 
+        // Normalize plan
         const normalizedPlan = normalizePlanName(planType);
         if (!normalizedPlan) {
             return res.status(400).json({ error: "Invalid plan selected" });
@@ -163,13 +283,14 @@ export const purchasePlan = async (req: Request, res: Response) => {
             return res.status(400).json({ error: "Email is required" });
         }
 
+        // Parse addons
         const rawAddons: unknown = req.body.addons;
         const addons: AddonKey[] = Array.isArray(rawAddons)
             ? rawAddons.filter((addon): addon is AddonKey => addon in ADDON_PRICES)
             : [];
         const uniqueAddons = [...new Set(addons)];
 
-        // If the user selects the free plan, no Stripe session is required.
+        // forever free plan → update immediately
         if (!isPaidPlan(normalizedPlan)) {
             await CardInfo.findByIdAndUpdate(cardId, {
                 type: normalizedPlan,
@@ -177,7 +298,7 @@ export const purchasePlan = async (req: Request, res: Response) => {
                 status: "active",
                 addons: uniqueAddons,
                 subscriptionStartDate: new Date(),
-                subscriptionId: null,  // Free plan has no subscription
+                subscriptionId: null,
             });
 
             return res.status(200).json({
@@ -186,6 +307,7 @@ export const purchasePlan = async (req: Request, res: Response) => {
             });
         }
 
+        // Paid plan → create Stripe session only
         const stripePriceId = getStripePriceId(normalizedPlan);
         if (!stripePriceId) {
             return res.status(500).json({ error: "Stripe price ID is missing for the selected plan" });
@@ -199,41 +321,25 @@ export const purchasePlan = async (req: Request, res: Response) => {
         const pricingConfig = getPricingConfig();
         const shouldChargeSetupFee = !card.hasPaidSetupFee && pricingConfig[normalizedPlan].setupFee > 0;
 
+        // Line items for Stripe session
         const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
             { price: stripePriceId, quantity: 1 },
         ];
         for (const addon of uniqueAddons) {
             lineItems.push({ price: ADDON_PRICES[addon], quantity: 1 });
         }
-
         if (shouldChargeSetupFee) {
-            // One-time setup fee (charged only on the first paid plan per card)
             lineItems.push({
                 price_data: {
                     currency: "usd",
-                    product_data: {
-                        name: `Setup Fee - ${normalizedPlan}`,
-                    },
+                    product_data: { name: `Setup Fee - ${normalizedPlan}` },
                     unit_amount: pricingConfig[normalizedPlan].setupFee * 100,
                 },
                 quantity: 1,
             });
         }
 
-        /* =========================
-           Update Card Plan in DB
-        ========================= */
-        await CardInfo.findByIdAndUpdate(cardId, {
-            type: normalizedPlan,
-            planType: normalizedPlan,
-            status: "active",
-            addons: uniqueAddons,
-        });
-        
-
-        /* =========================
-           Stripe Checkout
-        ========================= */
+        // Create Stripe checkout session
         const session = await stripe.checkout.sessions.create({
             mode: "subscription",
             line_items: lineItems,
@@ -246,7 +352,6 @@ export const purchasePlan = async (req: Request, res: Response) => {
                 addons: JSON.stringify(uniqueAddons),
                 setupFeeCharged: String(shouldChargeSetupFee),
             },
-            // Setup fee is added only on the first paid plan for a specific card.
             subscription_data: {
                 metadata: {
                     userId,
@@ -257,10 +362,11 @@ export const purchasePlan = async (req: Request, res: Response) => {
                     setupFeeCharged: String(shouldChargeSetupFee),
                 },
             },
-            success_url: "https://test.unchain3d.io/billing/success?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url: "https://test.unchain3d.io/billing/cancel",
+            success_url: "http://localhost:8000/billing/success?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url: "http://localhost:8000/billing/cancel",
         });
 
+        // ⚠️ No DB update here for paid plan
         return res.json({ url: session.url, sessionId: session.id });
 
     } catch (error: any) {
@@ -785,7 +891,7 @@ export const updatePlan = async (req: Request, res: Response) => {
         }
 
         if (!isPaidPlan(normalizedPlan)) {
-            return res.status(400).json({ error: "Free plan cannot be updated via subscription" });
+            return res.status(400).json({ error: "forever free plan cannot be updated via subscription" });
         }
 
         const stripePriceId = getStripePriceId(normalizedPlan);
@@ -1197,7 +1303,7 @@ export const purchaseWithPaymentMethod = async (req: Request, res: Response) => 
         }
 
         if (!isPaidPlan(normalizedPlan)) {
-            return res.status(400).json({ error: "Cannot use payment method for free plan" });
+            return res.status(400).json({ error: "Cannot use payment method for forever free plan" });
         }
 
         const stripePriceId = getStripePriceId(normalizedPlan);

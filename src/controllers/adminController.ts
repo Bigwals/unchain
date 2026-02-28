@@ -7,7 +7,7 @@ import { Messages } from "../constants/responseMessages";
 import { userCards } from "../queries";
 import {
     createCardInfo, getCardDetailsById, findCardById,
-    getFreeCardDetailsById
+    getForeverFreeCardDetailsById
 } from "../services/cardService";
 import { UploadMedia } from "../models/uploadMediaModel";
 import { SocialMedia } from "../models/socialMediaModel";
@@ -482,20 +482,20 @@ export const getAllUsersCount = async (req: Request, res: Response) => {
         // Total users
         const usersCount = await User.countDocuments();
 
-        // Free users
-        const freeUsersCount = await User.countDocuments({
-            planAvailed: { $in: ["Forever Free", "Free", "Reach FREE"] }
+        // forever free users
+        const foreverFreeUsersCount = await User.countDocuments({
+            planAvailed: { $in: ["Forever forever free", "forever free", "Reach forever free"] }
         });
 
         // Premium users (Growth OR Pro)
         const premiumUsersCount = await User.countDocuments({
-            planAvailed: { $in: ["Growth", "Pro", "Active", "Accelerator", "Reach Active", "Reach Accelerator"] }
+            planAvailed: { $in: ["Growth", "Pro", "Active", "Accelerator", "Growth", "Pro"] }
         });
 
         return res.status(200).json({
             success: true,
             usersCount,
-            freeUsersCount,
+            foreverFreeUsersCount,
             premiumUsersCount,
         });
 

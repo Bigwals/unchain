@@ -68,12 +68,12 @@ export const cancelUserPlan = async (
     userId: mongoose.Types.ObjectId | string,
     // date: string,
 ) => {
-    // Update the Plan document to "Free"
+    // Update the Plan document to "forever free"
     // const cancelledPlan = await Plan.findOneAndUpdate(
     //     { userId },
     //     {
     //         $set: {
-    //             productPurchased: "Free",
+    //             productPurchased: "forever free",
     //             pricePaid: "$0",
     //             date,
     //         },
@@ -85,10 +85,10 @@ export const cancelUserPlan = async (
     //     throw new Error("Plan not found for this user");
     // }
 
-    // Update the User's planAvailed field to "Free"
+    // Update the User's planAvailed field to "forever free"
     const cancelledPlan = await User.findByIdAndUpdate(
         userId, // pass the ID directly
-        { $set: { planAvailed: "Free" } },
+        { $set: { planAvailed: "forever free" } },
         { new: true }
     );
 

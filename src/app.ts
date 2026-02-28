@@ -196,9 +196,12 @@ app.get("/billing/success", async (req, res) => {
 
         // ✅ ALWAYS UPDATE CARDINFO (IMPORTANT FIX)
         if (session.metadata?.cardId) {
+            const normalizedPlan = normalizePlanName(session.metadata?.basePlan || "") || "forever free";
             const updatedCard = await CardInfo.findByIdAndUpdate(
                 session.metadata.cardId,
                 {
+                    type: normalizedPlan,
+                    planType: normalizedPlan,
                     subscriptionId: subscription.id,
                     // subscriptionStartDate: new Date(subscription.current_period_start * 1000),
                     status: subscription.status,

@@ -134,117 +134,257 @@ export const register = async (req: Request, res: Response) => {
     }
 };
 
-// export const verifyEmail = async (req: Request, res: Response): Promise<any> => {
-//     try {
-//         const token = req?.query?.token;
+export const verifyEmail = async (req: Request, res: Response): Promise<any> => {
+    try {
+        const token = req?.query?.token;
 
-//         // if (typeof token !== "string") {
-//         //     return res.status(400).json({ message: "Invalid or missing token" });
-//         // }
+        // if (typeof token !== "string") {
+        //     return res.status(400).json({ message: "Invalid or missing token" });
+        // }
 
-//         // return res.json({ token: token });
-//         const user = await findUser("token", token as string);
+        // return res.json({ token: token });
+        const user = await findUser("token", token as string);
         
-//         if (!user || user?.token != token) {
-//             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OTP });
-//         }
+        if (!user || user?.token != token) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.INVALID_OTP });
+        }
 
-//         if (new Date(user?.otpExpiresAt).getTime() < Date.now()) {
-//             return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
-//         }
+        if (new Date(user?.otpExpiresAt).getTime() < Date.now()) {
+            return res.status(StatusCode.BAD_REQUEST).json({ message: Messages.EXPIRED_OTP });
+        }
 
-//         const tokenGenerate = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
-//         const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
-//         await deleteEmailToken(token, refreshTokenGenerate);
-//         return res.status(StatusCode.OK).json(
-//             {
-//                 message: Messages.EMAIL_VERIFIED_SUCCESS,
-//                 user: user,
-//                 token: tokenGenerate,
-//                 refreshToken: refreshTokenGenerate,
-//             }
-//         );
-//     } catch (error: any) {
-//         if (error instanceof ZodError) {
+        const tokenGenerate = generateToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
+        const refreshTokenGenerate = generateRefreshToken({ id: user?._id, email: user?.email, role: user?.role, phoneNo: user?.phoneNumber });
+        await deleteEmailToken(token, refreshTokenGenerate);
+        return res.status(StatusCode.OK).json(
+            {
+                message: Messages.EMAIL_VERIFIED_SUCCESS,
+                user: user,
+                token: tokenGenerate,
+                refreshToken: refreshTokenGenerate,
+            }
+        );
+    } catch (error: any) {
+        if (error instanceof ZodError) {
+            return res.status(StatusCode.BAD_REQUEST).json({
+                message: error.issues.map(e => e.message)
+            });
+        }
+        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
+    }
+}
+
+// export const verifyEmail = async (req: Request, res: Response) => {
+//     try {
+//         const token = req.query.token;
+
+//         if (typeof token !== "string") {
 //             return res.status(StatusCode.BAD_REQUEST).json({
-//                 message: error.issues.map(e => e.message)
+//                 message: "Invalid or missing token",
 //             });
 //         }
-//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({ message: Messages.INTERNAL_SERVER_ERROR });
-//     }
-// }
-export const verifyEmail = async (req: Request, res: Response) => {
-    try {
-        const token = req.query.token;
 
-        if (typeof token !== "string") {
-            return res.status(StatusCode.BAD_REQUEST).json({
-                message: "Invalid or missing token",
-            });
-        }
+//         const user = await findUser("token", token);
 
-        const user = await findUser("token", token);
+//         if (!user) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: Messages.INVALID_OTP,
+//             });
+//         }
 
-        if (!user) {
-            return res.status(StatusCode.BAD_REQUEST).json({
-                message: Messages.INVALID_OTP,
-            });
-        }
+//         if (!user.otpExpiresAt || new Date(user.otpExpiresAt).getTime() < Date.now()) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: Messages.EXPIRED_OTP,
+//             });
+//         }
 
-        if (!user.otpExpiresAt || new Date(user.otpExpiresAt).getTime() < Date.now()) {
-            return res.status(StatusCode.BAD_REQUEST).json({
-                message: Messages.EXPIRED_OTP,
-            });
-        }
-
-        // Mark email verified
-        await User.findByIdAndUpdate(user._id, {
-            $set: { otpVerified: true, token: null, otpExpiresAt: null },
-        });
+//         // Mark email verified
+//         await User.findByIdAndUpdate(user._id, {
+//             $set: { otpVerified: true, token: null, otpExpiresAt: null },
+//         });
 
         
-        const userId = new mongoose.Types.ObjectId(user._id as string) ; 
-        await CardInfo.updateOne(
-            { userId, type: "Forever Free" },
-            {
-                $setOnInsert: {
-                    userId,
-                    cardName: "New Card",
-                    type: "Forever Free",
-                    planType: "Forever Free",
-                    status: "active",
-                },
-            },
-            { upsert: true }
-        );
+//         const userId = new mongoose.Types.ObjectId(user._id as string) ; 
+//         await CardInfo.updateOne(
+//             { userId, type: "Forever forever free" },
+//             {
+//                 $setOnInsert: {
+//                     userId,
+//                     cardName: "New Card",
+//                     type: "Forever forever free",
+//                     planType: "Forever forever free",
+//                     status: "active",
+//                 },
+//             },
+//             { upsert: true }
+//         );
 
-        // Generate JWT tokens
-        const accessToken = generateToken({
-            id: user._id,
-            email: user.email,
-            role: user.role,
-            phoneNo: user.phoneNumber,
-        });
+//         // Generate JWT tokens
+//         const accessToken = generateToken({
+//             id: user._id,
+//             email: user.email,
+//             role: user.role,
+//             phoneNo: user.phoneNumber,
+//         });
 
-        const refreshToken = generateRefreshToken({
-            id: user._id,
-            email: user.email,
-            role: user.role,
-            phoneNo: user.phoneNumber,
-        });
+//         const refreshToken = generateRefreshToken({
+//             id: user._id,
+//             email: user.email,
+//             role: user.role,
+//             phoneNo: user.phoneNumber,
+//         });
 
-        return res.status(StatusCode.OK).json({
-            message: Messages.EMAIL_VERIFIED_SUCCESS,
-            token: accessToken,
-            refreshToken: refreshToken,
-        });
-    } catch (error) {
-        console.error("Verify email error:", error);
-        return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
-            message: Messages.INTERNAL_SERVER_ERROR,
-        });
-    }
-};
+//         return res.status(StatusCode.OK).json({
+//             message: Messages.EMAIL_VERIFIED_SUCCESS,
+//             token: accessToken,
+//             refreshToken: refreshToken,
+//         });
+//     } catch (error) {
+//         console.error("Verify email error:", error);
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+//             message: Messages.INTERNAL_SERVER_ERROR,
+//         });
+//     }
+// };
+
+// export const verifyEmail = async (req: Request, res: Response) => {
+//     try {
+//         const token = req.query.token;
+
+//         if (typeof token !== "string") {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: "Invalid or missing token",
+//             });
+//         }
+
+//         const user = await User.findOne({ token });
+
+//         if (!user) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: Messages.INVALID_OTP,
+//             });
+//         }
+
+//         if (!user.otpExpiresAt || new Date(user.otpExpiresAt).getTime() < Date.now()) {
+//             return res.status(StatusCode.BAD_REQUEST).json({
+//                 message: Messages.EXPIRED_OTP,
+//             });
+//         }
+
+//         // Mark email verified
+//         await User.findByIdAndUpdate(user._id, {
+//             $set: { otpVerified: true, token: null, otpExpiresAt: null },
+//         });
+
+//         const userId = new mongoose.Types.ObjectId(user._id as string);
+
+//         // Default card structure
+//         const defaultCard = {
+//             userId,
+//             cardName: "New Card",
+//             type: "Forever forever free",
+//             planType: "Forever forever free",
+//             status: "active",
+//             subscriptionId: null,
+//             hasPaidSetupFee: false,
+//             addons: [],
+//             yourInformation: {
+//                 name: "New",
+//                 personalProfile: "dfasdfsdf",
+//                 email: user.email || "",
+//                 phone: "",
+//                 PaymentLink: "",
+//                 position: "1",
+//                 buttons: [],
+//             },
+//             clientServices: {
+//                 position: "1",
+//                 calendlyLink: "",
+//                 paymentLink: "",
+//             },
+//             styleAndColor: {
+//                 position: "4",
+//                 fontFamily: "'Montserrat', sans-serif",
+//                 eachSectionHeadingColor: "#FFFFFF",
+//                 allParagraphWordingColor: "#CCCCCC",
+//                 buttonWordingColor: "black",
+//                 allButtonsBackgroundColor: "#00F5A0",
+//                 sectionBackgroundColor: "#151B1E",
+//                 entireCardColor: "black",
+//                 mainTitleColor: "#46FA8D",
+//             },
+//             seo: {
+//                 position: "6",
+//                 metaTitle: "",
+//                 metaDescription: "",
+//                 keywords: [],
+//             },
+//             isCanceling: false,
+//             cancelAt: null,
+//             isDeleted: false,
+//             seoData: null,
+//             uploadMedia: [
+//                 {
+//                     position: "2",
+//                     headshot: { type: "image", media: null, youtubeLink: "" },
+//                     logo: null,
+//                     background: null,
+//                     isDeleted: false,
+//                 },
+//             ],
+//             mediaicons: [
+//                 {
+//                     position: "3",
+//                     items: [
+//                         { id: "1", position: "3", name: "Contact", link: "", iconComponent: "FaUser" },
+//                         { id: "2", position: "3", name: "Appointment", link: "", iconComponent: "BsCalendarCheck" },
+//                         { id: "3", position: "3", name: "Website", link: "", iconComponent: "TbWorldWww" },
+//                         { id: "4", position: "3", name: "Email", link: user.email || "", iconComponent: "MdOutlineEmail" },
+//                     ],
+//                 },
+//             ],
+//             socialMedia: [
+//                 { position: "5", items: [] },
+//             ],
+//         };
+//         // Upsert card
+//         await CardInfo.updateOne(
+//             { userId, type: "Forever forever free" },
+//             { $setOnInsert: defaultCard },
+//             { upsert: true }
+//         );
+
+//         // Fetch the card to return in response
+//         const card = await CardInfo.findOne({ userId, type: "Forever forever free" });
+
+//         // Generate JWT tokens
+//         const accessToken = generateToken({
+//             id: user._id,
+//             email: user.email,
+//             role: user.role,
+//             phoneNo: user.phoneNumber,
+//         });
+
+//         const refreshToken = generateRefreshToken({
+//             id: user._id,
+//             email: user.email,
+//             role: user.role,
+//             phoneNo: user.phoneNumber,
+//         });
+
+//         return res.status(StatusCode.OK).json({
+//             message: "User card fetched",
+//             token: accessToken,
+//             refreshToken: refreshToken,
+//             card,
+//         });
+//     } catch (error) {
+//         console.error("Verify email error:", error);
+//         return res.status(StatusCode.INTERNAL_SERVER_ERROR).json({
+//             message: Messages.INTERNAL_SERVER_ERROR,
+//         });
+//     }
+// };
 export const verifyPasswordToken = async (req: Request, res: Response): Promise<any> => {
     try {
         const token = req?.query?.token;

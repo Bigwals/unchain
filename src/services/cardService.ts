@@ -194,7 +194,7 @@ export const getCardDetailsById = async (id: string) => {
         .lean();
 }
 
-export const getFreeCardDetailsById = async (id: string) => {
+export const getForeverFreeCardDetailsById = async (id: string) => {
     return await CardInfo.findById(id)
         .populate("socialMedia")
         .populate("mediaicons")
